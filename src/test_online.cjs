@@ -30,6 +30,17 @@ const {server,rooms}=require('../online-server.cjs');
   assert.match(new TextDecoder().decode(chunk.value),/Alpha/);await reader.cancel();
   assert.equal((await post('leave',{room:a.room,token:a.token}))[0],200);
   assert.equal(rooms.size,0);socket.destroy();
+  const [,four]=await post('create',{name:'One',count:4});
+  const seats=[four];
+  for(const name of ['Two','Three','Four']){
+    const [status,seat]=await post('join',{room:four.room,name});
+    assert.equal(status,200);seats.push(seat);
+  }
+  assert.equal((await post('join',{room:four.room,name:'Five'}))[0],409);
+  for(const seat of seats)assert.equal((await post('ready',{room:four.room,token:seat.token}))[0],200);
+  assert.equal(rooms.get(four.room).engine.state().pens.length,4);
+  assert.equal(rooms.get(four.room).engine.state().scores.length,4);
+  await post('leave',{room:four.room,token:four.token});
   console.log('Passed: create, join, capacity, turn validation, WebSocket, events and leave.');
  }finally{server.closeAllConnections();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

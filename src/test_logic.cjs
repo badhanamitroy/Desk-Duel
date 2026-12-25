@@ -30,12 +30,13 @@ const hooks = "globalThis.testGame = {" +
   "startMatch, showMenu, step, fire, collide, placeRound, beginTurn, resolvePoint, showBrief, launchMission," +
   "getProfile:()=>profile, getShots:()=>shots, collideObstacle," +
   "settings, V, getPens:()=>pens, getScores:()=>scores, getPhase:()=>phase," +
-  "getTurn:()=>turn, getDrag:()=>drag, getRound:()=>round};";
+  "getTurn:()=>turn, getDrag:()=>drag, getRound:()=>round,getCapacity:()=>capacity};";
 assert(source.includes("  init();"));
 vm.runInNewContext(source.replace("  init();", hooks), sandbox);
 const g = sandbox.testGame;
 g.startMatch();
 assert.equal(g.getPhase(), "aim");
+assert.equal(g.getCapacity(),10);
 const canvas = element("game");
 function pointer(x,y) {
   return {clientX:x,clientY:y,pointerId:1,pointerType:"mouse",button:0,preventDefault(){}};
@@ -93,12 +94,24 @@ assert.equal(g.getScores()[0]+g.getScores()[1],0,"double fall is a tie");
 for (let i=0;i<230;i++) g.step(1/120);
 assert.equal(g.getRound(),1,"tie replays the round");
 g.showMenu();g.startMatch();
-for (const [i,winner] of [0,1,0,1,0,0].entries()) {
+for (const [i,winner] of [0,1,0,1,0].entries()) {
   g.getPens()[1-winner].out=true;g.resolvePoint();
   for (let j=0;j<230;j++) g.step(1/120);
-  if (i<5) assert.equal(g.getPhase(),"aim","one-round lead keeps the match alive");
+  if (i<4) assert.equal(g.getPhase(),"aim","fewer than three points keeps the match alive");
 }
 assert.equal(g.getPhase(),"end");
-assert.equal(g.getScores()[0],4);
+assert.equal(g.getScores()[0],3);
 assert.equal(g.getScores()[1],2);
+g.showMenu();g.settings.count=4;g.settings.local=false;g.startMatch();
+assert.equal(g.getPens().length,4);
+assert.equal(g.getScores().length,4);
+g.beginTurn(2);for(let i=0;i<110;i++)g.step(1/120);
+assert.equal(g.getPhase(),"moving","each bot can take a turn");
+g.showMenu();g.settings.count=4;g.settings.local=true;g.startMatch();g.beginTurn(2);
+g.fire(g.V(0,1),.8,g.getPens()[2].pos);
+for(let i=0;i<500&&g.getPhase()==="moving";i++)g.step(1/120);
+assert.equal(g.getTurn(),3,"turns advance through all four seats");
+g.showMenu();g.getProfile().progress=5;g.showBrief(5);g.launchMission();
+assert.equal(g.getCapacity(),15,"final campaign mission has 15 flicks");
+g.getProfile().progress=0;
 console.log("Passed: controls, collisions, AI, scoring, campaign, obstacles and ties.");

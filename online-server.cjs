@@ -4,11 +4,11 @@ const rooms=new Map(), root=__dirname;
 const transport=require('./src/socket-transport.cjs');
 const token=()=>crypto.randomBytes(24).toString('hex');
 const send=(res,status,obj)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj));};
-const snapshot=r=>({type:'state',state:r.engine.state(),players:r.players.map(p=>p.name),points:r.players.map(p=>p.points),ready:r.players.map(p=>!!p.ready),started:r.started});
+const snapshot=r=>({type:'state',state:r.engine.state(),players:r.players.map(p=>p.name),points:r.players.map(p=>p.points),ready:r.players.map(p=>!!p.ready),started:r.started,capacity:r.capacity,capacityPoints:10});
 function broadcast(r){transport.publish(r,snapshot(r));const msg='data: '+JSON.stringify(snapshot(r))+'\n\n';for(const p of r.players)for(const s of p.streams)s.write(msg);}
 function profile(d){return {name:String(d.name||'Player').replace(/[\x00-\x1f]/g,'').trim().slice(0,16)||'Player'};}
 function replyRoom(res,r,i){send(res,200,{room:r.id,token:r.players[i].token,seat:i});}
-function player(d){return {...profile(d),token:token(),streams:new Set(),points:15,reward:null};}
+function player(d){return {...profile(d),token:token(),streams:new Set(),points:10,reward:null};}
 const server=http.createServer((req,res)=>{handle(req,res).catch(()=>{
  if(!res.headersSent)send(res,400,{error:'Invalid request'});else res.destroy();
 });});
@@ -32,14 +32,16 @@ async function handle(req,res){
    if(action==='create'){
      if(rooms.size>=500)return send(res,503,{error:'Room limit reached'});
      let id;do{id=crypto.randomBytes(4).toString('hex').toUpperCase();}while(rooms.has(id));
-     const r={id,players:[player(d)],engine:create(),started:false,touched:Date.now()};rooms.set(id,r);return replyRoom(res,r,0);
+     const count=d.count??2;
+     if(![2,3,4].includes(count))return send(res,400,{error:'Choose 2 to 4 players'});
+     const r={id,capacity:count,players:[player(d)],engine:create(),started:false,touched:Date.now()};rooms.set(id,r);return replyRoom(res,r,0);
    }
    const r=rooms.get(String(d.room||'').toUpperCase());
    if(!r)return send(res,404,{error:'Room not found'});
    r.touched=Date.now();
    if(action==='join'){
-     if(r.players.length>=2)return send(res,409,{error:'Room is full'});
-     r.players.push(player(d));replyRoom(res,r,1);broadcast(r);return;
+     if(r.players.length>=r.capacity)return send(res,409,{error:'Room is full'});
+     r.players.push(player(d));replyRoom(res,r,r.players.length-1);broadcast(r);return;
    }
    const i=r.players.findIndex(p=>p.token===d.token);
    if(i<0)return send(res,403,{error:'Invalid room session'});
@@ -47,15 +49,15 @@ async function handle(req,res){
    if(action==='ready'){
      if(r.started)return send(res,409,{error:'Match already started'});
      r.players[i].ready=true;
-     if(r.players.length===2&&r.players.every(p=>p.ready)){
-       r.engine.start();r.started=true;r.players.forEach(p=>p.ready=false);
+     if(r.players.length===r.capacity&&r.players.every(p=>p.ready)){
+       r.engine.start(r.capacity);r.started=true;r.players.forEach(p=>p.ready=false);
      }
      broadcast(r);return send(res,200,{ok:true});
    }
    if(action==='rematch'){
      if(r.engine.state().phase!=='end')return send(res,409,{error:'Match has not ended'});
      r.players[i].ready=true;
-     if(r.players.every(p=>p.ready)){r.engine.start();r.players.forEach(p=>{p.ready=false;p.points=15;p.reward=null;});broadcast(r);}
+     if(r.players.every(p=>p.ready)){r.engine.start(r.capacity);r.players.forEach(p=>{p.ready=false;p.points=10;p.reward=null;});broadcast(r);}
      return send(res,200,{ok:true});
    }
    if(action==='reward-start'){
@@ -66,14 +68,14 @@ async function handle(req,res){
    if(action==='reward-claim'){
      const p=r.players[i],a=p.reward;
      if(!a||a.id!==d.id||Date.now()<a.ready||Date.now()>a.expires||p.points>=4)return send(res,409,{error:'Reward not ready'});
-     p.points=Math.min(15,p.points+5);p.reward=null;broadcast(r);return send(res,200,{points:p.points});
+     p.points=Math.min(10,p.points+5);p.reward=null;broadcast(r);return send(res,200,{points:p.points});
    }
    if(action==='shot'){
      const {x,y,power,cx,cy}=d;
      if(![x,y,power,cx,cy].every(Number.isFinite)||power<.76||power>9.5||Math.abs(Math.hypot(x,y)-1)>.01)return send(res,400,{error:'Invalid shot'});
      if(r.players[i].points<=0)return send(res,409,{error:'No flicker points left'});
      const pen=r.engine.state().pens[i];
-     if(Math.hypot(cx-pen.pos.x,cy-pen.pos.y)>1.5||!r.started||!r.engine.shoot(i,{x,y},power,{x:cx,y:cy}))return send(res,409,{error:'Not your turn'});
+     if(!r.started||!pen||Math.hypot(cx-pen.pos.x,cy-pen.pos.y)>1.5||!r.engine.shoot(i,{x,y},power,{x:cx,y:cy}))return send(res,409,{error:'Not your turn'});
      r.players[i].points--;broadcast(r);return send(res,200,{ok:true});
    }
    return send(res,404,{error:'Unknown action'});

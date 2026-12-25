@@ -4,7 +4,7 @@
   const ctx = canvas.getContext("2d");
   const $ = id => document.getElementById(id);
   const overlay = $("overlay"), menuButton = $("menuButton");
-  const W = 3.1, H = 4.5, R = 0.13, HALF = 0.995, DT = 1 / 120;
+  const W = 3.1, H = W*16/9, R = 0.13, HALF = 0.995, DT = 1 / 120;
   const V = (x, y) => ({x, y});
   const add = (a,b) => V(a.x+b.x,a.y+b.y);
   const sub = (a,b) => V(a.x-b.x,a.y-b.y);
@@ -20,22 +20,29 @@
   const endpoints = p => [sub(p.pos,mul(axis(p),HALF)), add(p.pos,mul(axis(p),HALF))];
   const inertiaInv = 1 / 0.43;
 
-  let online=null,roomEvents=null,balance=15,rewardOpen=false;
-  const settings={local:false,level:"medium",skins:[0,1]};
+  let online=null,roomEvents=null,balance=10,capacity=10,rewardOpen=false;
+  const settings={local:false,level:"medium",count:2,skins:[0,1,2,3]};
   const missions=window.DESK_MISSIONS;
-  const defaults=()=>({names:["Player","Rival"],colors:["#58b5ff","#ff6952"],skins:[0,1],progress:0});
+  const defaults=()=>({names:["Player","Rival","Player 3","Player 4"],colors:["#58b5ff","#ff6952","#72d49a","#e5a4f5"],skins:[0,1,2,3],progress:0});
   let profile=defaults();
   try {const p=JSON.parse(localStorage.getItem("deskDuelLastBenchV2")||"null");if(p)profile={...profile,...p};}catch(_){}
+  for(const key of ["names","colors","skins"]){
+    const fallback=defaults()[key];profile[key]=fallback.map((v,i)=>profile[key]?.[i]??v);
+  }
   settings.skins=profile.skins.slice();
   function saveProfile(){try{localStorage.setItem("deskDuelLastBenchV2",JSON.stringify(profile));}catch(_){}}
   let pens=[],scores=[0,0],turn=0,round=1,phase="menu",phaseTime=0,simTime=0,settled=0,drag=null,message="";
   let wood,images=[],roomImages={},spriteCache=new Map(),audioCtx,lastHit=-1,penTouching=false;
   let campaign=false,activeMission=0,selectedMission=0,shots=0,selfOuts=0,menuView="home",editingPlayer=0,draft=null,resultWon=false;
   function currentMission(){return campaign?missions[activeMission]:null;}
-  function nameFor(i){return online?.players?.[i]||((campaign&&i===1)?currentMission().rival:profile.names[i]);}
-  function colorFor(i){return online?["#58b5ff","#ff6952"][i]:(campaign&&i===1)?currentMission().color:profile.colors[i];}
+  const seatColors=["#58b5ff","#ff6952","#72d49a","#e5a4f5"];
+  function isBot(i){return !online && (campaign?i===1:!settings.local && i>0);}
+  function nameFor(i){return online?.players?.[i]||((campaign&&i===1)?currentMission().rival:isBot(i)?"Bot "+i:profile.names[i]);}
+  function colorFor(i){return online?seatColors[i]:(campaign&&i===1)?currentMission().color:profile.colors[i];}
   function skinFor(i){return online?i:(campaign&&i===1)?currentMission().skin:settings.skins[i];}
-  function matchWinner(){return round>=3&&Math.abs(scores[0]-scores[1])>=2?(scores[0]>scores[1]?0:1):null;}
+  function matchWinner(){const i=scores.findIndex(s=>s>=3);return i<0?null:i;}
+  function matchCount(){return campaign?2:settings.count;}
+  function flickLimit(){return campaign&&activeMission===missions.length-1?15:10;}
   function penSprite(skin,color){
     const key=skin+color;if(!images[skin])return null;
     if(!spriteCache.has(key)){if(spriteCache.size>30)spriteCache.clear();spriteCache.set(key,tint(images[skin],color));}
@@ -84,12 +91,15 @@
     return {player,pos,angle,vel:V(0,0),omega:0,out:false,outAt:0};
   }
   function placeRound() {
-    pens = [makePen(0,V(0,2.8),-.45),makePen(1,V(0,-2.8),.45)];
-    drag = null; settled = 0;
+    const n=matchCount();
+    const positions=n===2?[[0,2.8], [0,-2.8]]:n===3?
+      [[0,2.8],[-1.6,-2.5],[1.6,-2.5]]:[[-1.6,2.5],[1.6,-2.5],[1.6,2.5],[-1.6,-2.5]];
+    pens=positions.map(([x,y],i)=>makePen(i,V(x,y),i%2?.45:-.45));
+    drag=null;settled=0;penTouching=false;
   }
   function setPhase(p) { phase = p; phaseTime = 0; }
   function beginTurn(p) { turn = p; drag = null; setPhase("aim");
-    if(!online&&(p===0||settings.local))offerReward();
+    if(!online&&!isBot(p))offerReward();
   }
 
   function showView(view){
@@ -106,30 +116,30 @@
   }
   function showMenu(){
     if(online)disconnectRoom();
-    $("pointsBadge").hidden=true;closeReward();campaign=false;scores=[0,0];round=1;selectedMission=Math.min(profile.progress,missions.length-1);placeRound();showView("home");
+    $("pointsBadge").hidden=true;closeReward();campaign=false;settings.count=2;scores=[0,0];round=1;selectedMission=Math.min(profile.progress,missions.length-1);placeRound();showView("home");
   }
   function showBrief(i){
     if(i<0||i>profile.progress||i>=missions.length)return;
     campaign=false;selectedMission=i;const m=missions[i];
     $("briefChapter").textContent="Mission "+(i+1)+" / "+m.venue;$("briefTitle").textContent=m.title;
     $("briefStory").textContent=m.story;$("briefQuote").textContent=m.rival+" · "+m.quote;
-    $("briefObjective").textContent="Win by two rounds after at least three rounds."+(m.maxSelfOut?" Limit self-outs to "+m.maxSelfOut+".":"");
+    $("briefObjective").textContent="First to 3 points wins. "+(i===missions.length-1?"15 flicks.":"10 flicks.")+(m.maxSelfOut?" Limit self-outs to "+m.maxSelfOut+".":"");
     showView("brief");
   }
   function finishMatch(won,reason){
     resultWon=won;if(campaign&&won){profile.progress=Math.max(profile.progress,activeMission+1);saveProfile();}
     $("resultTag").textContent=campaign?"Campaign":"Practice match";
-    $("resultTitle").textContent=won?"Match complete":"Match finished";
+    $("resultTitle").textContent=campaign?(won?"Match complete":"Match finished"):nameFor(matchWinner()??0)+" wins";
     $("resultStory").textContent=campaign&&won?currentMission().win:reason;
-    $("resultScore").textContent=nameFor(0)+" "+scores[0]+" – "+scores[1]+" "+nameFor(1);
+    $("resultScore").textContent=scores.map((s,i)=>nameFor(i)+" "+s).join(" · ");
     $("resultAction").textContent=campaign&&won&&activeMission<missions.length-1?"Next mission":"Play again";
     showView("result");
   }
   function startMatch(){
-    balance=15;updateBalance();scores=[0,0];round=1;shots=0;selfOuts=0;placeRound();overlay.hidden=true;menuButton.hidden=false;beginTurn(0);
+    capacity=flickLimit();balance=capacity;updateBalance();scores=Array(matchCount()).fill(0);round=1;shots=0;selfOuts=0;placeRound();overlay.hidden=true;menuButton.hidden=false;beginTurn(0);
   }
   function updateBalance(){
-    $("pointsBadge").hidden=false;$("pointsBadge").textContent="Flicks: "+balance+" / 15";
+    $("pointsBadge").hidden=false;$("pointsBadge").textContent="Flicks: "+balance+" / "+capacity;
   }
   function closeReward(){rewardOpen=false;$("rewardGate").hidden=true;}
   function offerReward(){
@@ -145,7 +155,7 @@
       const reward=online?await roomPost("reward-start",{}):{duration:8};
       for(let n=reward.duration;n>0;n--){$("adStatus").textContent="Test placement · "+n+"s";await new Promise(r=>setTimeout(r,1000));}
       if(online){const r=await roomPost("reward-claim",{id:reward.id});balance=r.points;}
-      else balance=Math.min(15,balance+5);
+      else balance=Math.min(capacity,balance+5);
       updateBalance();closeReward();
     }catch(e){$("adStatus").textContent=e.message;}
     finally{$("watchAd").disabled=false;}
@@ -203,7 +213,7 @@
     return Math.max(0,Math.min(x,y));
   }
   function aiShot() {
-    const origin=pens[turn].pos, target=pens[1-turn].pos;
+    const origin=pens[turn].pos, target=pens.filter(p=>p.player!==turn).sort((a,b)=>len(sub(a.pos,origin))-len(sub(b.pos,origin)))[0].pos;
     const direct=unit(sub(target,origin)), side=perp(direct);
     let best=direct, bestScore=-Infinity;
     for (let i=0;i<28;i++) {
@@ -216,7 +226,7 @@
         -Math.max(0,miss-.3)*6-Math.max(0,2.7-edgeDistance(origin,dir))*1.4;
       if (score>bestScore) {bestScore=score; best=dir;}
     }
-    const error={easy:20,medium:8,hard:3}[settings.level]*Math.PI/180;
+    const error={easy:20,medium:8,hard:3}[currentMission()?.level||settings.level]*Math.PI/180;
     const a=Math.atan2(best.y,best.x)+rand(-error,error);
     best=V(Math.cos(a),Math.sin(a));
     const power=Math.min(rand(6.5,9.2),Math.max(2.5,edgeDistance(origin,best)*1.65*.82));
@@ -224,8 +234,10 @@
   }
 
   function resolvePoint(){
-    if(pens[0].out&&pens[1].out){message="Tie! Replay round";setPhase("point");return;}
-    const winner=pens[0].out?1:0;scores[winner]++;if(pens[0].out)selfOuts++;
+    const survivors=pens.filter(p=>!p.out);
+    if(!survivors.length||survivors.length===pens.length){message="Tie! Replay round";setPhase("point");return;}
+    const winner=survivors.some(p=>p.player===turn)?turn:survivors[0].player;
+    scores[winner]++;if(pens[0].out)selfOuts++;
     message="OUT! "+nameFor(winner)+" scores";setPhase("point");sound("point");
   }
   function collideObstacle(p,o){
@@ -242,17 +254,17 @@
     if (online || phase==="menu" || phase==="end") return;
     simTime+=dt; phaseTime+=dt;
     if (phase==="aim") {
-      if (!settings.local && turn===1 && phaseTime>=.8) aiShot();
+      if (isBot(turn) && phaseTime>=.8) aiShot();
       return;
     }
     if (phase==="point") {
       if (phaseTime>=1.8) {
-        if (matchWinner()!==null && !(pens[0].out&&pens[1].out)) {
-          message=scores[0]>=3 ? "Blue wins the match" : "Red wins the match";
+        if (matchWinner()!==null) {
+          message=nameFor(matchWinner())+" wins the match";
           finishMatch(matchWinner()===0,message);
-        } else if(pens[0].out&&pens[1].out){const t=turn;placeRound();beginTurn(t);}
+        } else if(pens.every(p=>p.out)){const t=turn;placeRound();beginTurn(t);}
         else if(campaign&&currentMission().maxSelfOut&&selfOuts>currentMission().maxSelfOut){finishMatch(false,"Too many self-outs");}
-        else {round++; placeRound(); beginTurn(round%2===1?0:1);}
+        else {round++; placeRound(); beginTurn((round-1)%pens.length);}
       }
       return;
     }
@@ -266,7 +278,8 @@
       p.pos=add(p.pos,mul(p.vel,dt)); p.angle+=p.omega*dt;
       p.vel=mul(p.vel,Math.exp(-1.65*dt)); p.omega*=Math.exp(-2.2*dt);
     }
-    if (!pens[0].out && !pens[1].out) collide(pens[0],pens[1]);
+    for(let i=0;i<pens.length;i++)for(let j=i+1;j<pens.length;j++)
+      if(!pens[i].out&&!pens[j].out)collide(pens[i],pens[j]);
     for(const o of currentMission()?.obstacles||[])for(const p of pens)if(!p.out)collideObstacle(p,o);
     for (const p of pens) {
       if (!p.out && (Math.abs(p.pos.x)>W || Math.abs(p.pos.y)>H)) {
@@ -281,13 +294,13 @@
     settled=moving?0:settled+dt;
     if (settled>=.35 || phaseTime>=14) {
       for (const p of pens) {p.vel=V(0,0); p.omega=0;}
-      beginTurn(1-turn);
+      beginTurn((turn+1)%pens.length);
     }
   }
 
   function worldPoint(e) {
     const r=canvas.getBoundingClientRect();
-    return V(((e.clientX-r.left)*880/r.width-80-360)/100,
+    return V(((e.clientX-r.left)*720/r.width-360)/100,
              ((e.clientY-r.top)*1280/r.height-640)/100);
   }
   function distanceToPen(point,p) {
@@ -296,7 +309,7 @@
     return len(sub(point,add(e[0],mul(d,t))));
   }
   canvas.addEventListener("pointerdown",e=>{
-    if (phase!=="aim" || ((online && online.seat!==turn) || (!online && !settings.local && turn===1)) || drag || e.button!==0) return;
+    if (phase!=="aim" || (online ? online.seat!==turn : isBot(turn)) || drag || e.button!==0) return;
     const point=worldPoint(e), p=pens[turn];
     if (distanceToPen(point,p)>(e.pointerType==="touch"?.38:.25)) return;
     drag={id:e.pointerId,start:point,current:point,contact:point};
@@ -338,9 +351,10 @@
     if(room){const k=Math.max(880/room.width,1280/room.height),w=room.width*k,h=room.height*k;
       ctx.drawImage(room,360-w/2,640-h/2,w,h);ctx.fillStyle="#15231d30";ctx.fillRect(-80,0,880,1280);}
     ctx.save(); ctx.shadowColor="#000a"; ctx.shadowBlur=24; ctx.shadowOffsetY=9;
-    rounded(46,187,628,908,5,"#663c20"); ctx.restore();
-    ctx.fillStyle="#b9864d"; ctx.fillRect(48,188,624,904);
-    if (wood) ctx.drawImage(wood,50,190,620,900);
+    const boardHeight=H*200,top=640-boardHeight/2;
+    rounded(46,top-4,628,boardHeight+8,5,"#663c20"); ctx.restore();
+    ctx.fillStyle="#b9864d"; ctx.fillRect(48,top-2,624,boardHeight+4);
+    if (wood) ctx.drawImage(wood,50,top,620,boardHeight);
     ctx.save(); ctx.strokeStyle="#623d2470"; ctx.lineWidth=2;
     ctx.setLineDash([23,23]); ctx.beginPath(); ctx.moveTo(63,640);ctx.lineTo(657,640);ctx.stroke();
     ctx.restore();
@@ -360,8 +374,7 @@
     ctx.rotate(Math.PI/2);
     const img=penSprite(skinFor(p.player),colorFor(p.player));
     if (img) ctx.drawImage(img,-160/290/2,-720/290/2,160/290,720/290);
-    ctx.restore();
-    ctx.save();ctx.font="700 .105px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.rotate(-Math.PI/2);ctx.font="700 .105px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.lineWidth=.025;ctx.strokeStyle="#17232cbb";ctx.fillStyle="#fff5df";
     ctx.strokeText(nameFor(p.player),0,0,1.38);ctx.fillText(nameFor(p.player),0,0,1.38);ctx.restore();
   }
@@ -379,15 +392,16 @@
   }
 
   function drawHud(){
-    rounded(20,20,680,148,18,"#1b2d37");
-    text((online?"ONLINE":campaign?"CAMPAIGN":"PRACTICE")+" / ROUND "+round,360,42,19,"#70dcc6",750);
-    for(let i=0;i<2;i++){const x=i?540:180;text(nameFor(i),x,87,25,"#f5edda",750);text(String(scores[i]),x,125,27,colorFor(i),800);}
-    text("VS",360,94,20,"#9aafb4",700);rounded(20,1110,680,150,18,"#1b2d37");
-    text(phase==="moving"?"Pens moving":phase==="point"||phase==="end"?message:nameFor(turn)+"’s turn",360,1139,25,"#f5edda",750);
-    text("Drag your pen back and release",360,1177,17,"#a9bdc1");
+    rounded(20,4,680,80,12,"#1b2d37");
+    text((online?"ONLINE":campaign?"CAMPAIGN":"PRACTICE")+" / ROUND "+round,360,16,13,"#70dcc6",750);
+    const n=matchCount();
+    for(let i=0;i<n;i++){const x=20+(i+.5)*680/n;text(nameFor(i).slice(0,n>2?10:16),x,40,n>2?18:22,"#f5edda",750);text(String(scores[i]??0)+" / 3",x,65,20,colorFor(i),800);}
+    rounded(20,1198,680,78,12,"#1b2d37");
+    text(phase==="moving"?"Pens moving":phase==="point"||phase==="end"?message:nameFor(turn)+"’s turn",360,1220,22,"#f5edda",750);
+    text("Drag your pen back and release",360,1250,16,"#a9bdc1");
   }
   function render(){
-    ctx.save();ctx.translate(80,0);drawDesk();ctx.save();ctx.translate(360,640);ctx.scale(100,100);
+    ctx.save();drawDesk();ctx.save();ctx.translate(360,640);ctx.scale(100,100);
     for(const o of currentMission()?.obstacles||[]){ctx.fillStyle=o.type==="eraser"?"#ba658b":"#394e64";ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();}
     drawAim();pens.forEach(drawPen);ctx.restore();drawHud();
     if(phase==="point"){rounded(120,578,480,95,18,"#14232ded");text(message,360,625,31,"#70dcc6",800);}
@@ -407,11 +421,11 @@
   $("mapButton").addEventListener("click",showMap);
   $("launchMission").addEventListener("click",launchMission);
   $("quickButton").addEventListener("click",()=>showView("quick"));
-  $("launchQuick").addEventListener("click",()=>{campaign=false;startMatch();});
+  $("launchQuick").addEventListener("click",()=>{campaign=false;settings.count=Number($("playerCount").value)||2;startMatch();});
   document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{
     settings.local=b.dataset.mode==="local";
     document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));
-    $("levels").hidden=settings.local;$("levelLabel").hidden=settings.local;$("guestField").hidden=!settings.local;
+    $("levels").hidden=settings.local;$("levelLabel").hidden=settings.local;$("guestField").hidden=true;
   }));
   document.querySelectorAll("[data-level]").forEach(b=>b.addEventListener("click",()=>{
     settings.level=b.dataset.level;document.querySelectorAll("[data-level]").forEach(x=>x.classList.toggle("active",x===b));
@@ -451,7 +465,7 @@
   async function enterRoom(action){
     if(online)return;$("roomStatus").textContent="Connecting…";
     try{
-      const r=await roomPost(action,{room:$("roomCode").value.trim().toUpperCase()});online=r;$("roomCode").value=r.room;
+      const r=await roomPost(action,{room:$("roomCode").value.trim().toUpperCase(),count:Number($("roomCount").value)||2});online=r;$("roomCode").value=r.room;
       $("roomStatus").textContent="Room ID: "+r.room+" · Waiting for opponent";
       $("createRoom").disabled=true;$("joinRoom").disabled=true;$("leaveRoom").hidden=false;$("readyRoom").hidden=false;
       const query="?room="+encodeURIComponent(r.room)+"&token="+encodeURIComponent(r.token);
@@ -459,18 +473,18 @@
         const data=JSON.parse(e.data);if(data.type==="closed"){showMenu();return;}
         if(!online||data.type!=="state")return;
         if(!data.started){
-          $("roomStatus").textContent="Room ID: "+online.room+" · "+(data.players.length<2?"Waiting for opponent":data.players.join(" vs "));
+          $("roomStatus").textContent="Room ID: "+online.room+" · "+data.players.length+"/"+data.capacity+" · "+data.players.join(", ");
           $("readyRoom").disabled=!!data.ready?.[online.seat];return;
         }
-        online.players=data.players;const st=data.state,previous=phase;
+        online.players=data.players;settings.count=data.players.length;capacity=data.capacityPoints||10;const st=data.state,previous=phase;
         pens=st.pens;scores=st.scores;turn=st.turn;round=st.round;message=st.message;simTime=st.simTime;
         campaign=false;settings.local=true;phase=st.phase;drag=null;
-        balance=data.points?.[online.seat]??15;updateBalance();
+        balance=data.points?.[online.seat]??10;updateBalance();
         if(phase==="aim"&&turn===online.seat)offerReward();
         if(phase==="end"){
-          resultWon=scores[online.seat]>scores[1-online.seat];$("resultTag").textContent="Online match";
+          resultWon=scores[online.seat]>=3;$("resultTag").textContent="Online match";
           $("resultTitle").textContent=resultWon?"You won":"Match complete";$("resultStory").textContent="Request a rematch to play again.";
-          $("resultScore").textContent=nameFor(0)+" "+scores[0]+" – "+scores[1]+" "+nameFor(1);
+          $("resultScore").textContent=scores.map((s,i)=>nameFor(i)+" "+s).join(" · ");
           $("resultAction").textContent="Rematch";showView("result");
         }else{
           $("overlay").hidden=true;$("menuButton").hidden=false;
@@ -509,6 +523,9 @@
     try{
       try{guestReady=localStorage.getItem("deskDuelGuestReady")==="yes";}catch(_){}
       const assets=window.DESK_ASSETS;wood=await loadImage(assets.wood);
+      if(assets.developerPhoto)document.querySelectorAll("[data-developer-photo]").forEach(slot=>{
+        const img=document.createElement("img");img.src=assets.developerPhoto;img.alt="Badhan Roy";slot.replaceChildren(img);
+      });
       await Promise.all(Object.entries(assets.rooms||{}).map(async ([k,v])=>{try{roomImages[k]=await loadImage(v);}catch(_){}}));
       images=await Promise.all(assets.pens.map(p=>loadImage(p.src)));
       assets.pens.forEach((p,n)=>{const o=document.createElement("option");o.value=n;o.textContent=p.name;$("penModel").appendChild(o);});

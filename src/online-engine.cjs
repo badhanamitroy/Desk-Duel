@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 // Run the same simulation functions used by the browser in an isolated room context.
 const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8');
 const hooks=`globalThis.engine={
-  start(){ settings.local=true; campaign=false; scores=[0,0];round=1;shots=0;selfOuts=0;
+  start(n=2){ settings.local=true;settings.count=n; campaign=false; scores=Array(n).fill(0);round=1;shots=0;selfOuts=0;
     placeRound();beginTurn(0); },
   shoot(i,d,p,c){if(phase!=='aim'||turn!==i)return false; fire(d,p,c);return true;},
   tick(){step(1/120);},

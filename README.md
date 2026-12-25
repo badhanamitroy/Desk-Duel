@@ -1,6 +1,10 @@
 # Desk Duel
 
-A browser-based pen-flicking game with campaign, CPU practice, local two-player and online private rooms.
+A browser-based pen-flicking game with campaign, CPU practice, local multiplayer and online private rooms for 2–4 players.
+
+The first player to score 3 points wins. Practice and regular campaign matches start with 10 flicks. The final campaign mission starts with 15. Local human players share a flick balance, while online players each have their own balance. Bots do not consume the human balance.
+
+The playing table uses a 9:16 width-to-height ratio and fits within 90% of the viewport.
 
 ## Run locally
 
@@ -15,7 +19,9 @@ Open http://localhost:10000. On Windows, double-click Start_DeskDuel.bat to star
 
 ## Online rooms
 
-Choose Online multiplayer, then Create room. Share the eight-character Room ID with a friend who has opened the same hosted URL. They select Join room and enter the ID. Both players press Ready after joining to start the match. Players can request a rematch after the match. Leaving closes the room for both players.
+Choose Online multiplayer, select a capacity of 2–4, then Create room. Share the eight-character Room ID with friends who have opened the same hosted URL. They select Join room and enter the ID. Everyone presses Ready after joining to start the match. Players can request a rematch after the match. Leaving closes the room for everyone.
+
+For CPU or local play, open Practice match and choose the mode and number of players before starting.
 
 The server owns turns, physics and scores. Clients receive state over WebSocket and submit shot commands over HTTP. Server-sent events provide a fallback if WebSocket is unavailable. Room tokens authorize commands. Rooms are held in memory and expire after 30 minutes without room activity. A server restart clears rooms.
 
@@ -44,6 +50,8 @@ npm run build
 - `online-server.cjs` manages rooms and HTTP commands.
 - `src/socket-transport.cjs` handles WebSocket state delivery.
 - `src/build.cjs` bundles art and game scripts into DeskDuel.html.
+
+To include the developer portrait, place `Badhan Roy.png` in `src/assets/` and run `npm run build`. Until then, the developer card displays the initials BR.
 
 The standalone version uses guest names and browser-local campaign/customization storage. Flicker points and an eight-second local test reward placement are included. It does not include persistent accounts, shared leaderboards, live ads or the previous Python admin dashboard. The legacy Python files remain for reference and require the missing classroom platform module. Online rooms do not persist across restarts. The bundled HTML must be served by the Node server for online play.
 

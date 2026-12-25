@@ -61,7 +61,7 @@ input[type=color]{width:100%;height:9cqw;background:#293d49;border:1px solid #48
 #splash h1{font-size:9cqw}
 @keyframes arrive{0%{opacity:0;transform:scale(.88)}25%,80%{opacity:1;transform:scale(1)}100%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#splash{animation:none}}
-#pointsBadge{position:absolute;top:13.2%;left:36%;width:28%;text-align:center;background:#ffd23f;color:#17324d;border:2px solid #17324d;border-radius:12px;font-size:2.4cqw;font-weight:800;z-index:2;pointer-events:none}
+#pointsBadge{position:absolute;top:6.5%;left:36%;width:28%;text-align:center;background:#ffd23f;color:#17324d;border:2px solid #17324d;border-radius:12px;font-size:2.4cqw;font-weight:800;z-index:2;pointer-events:none}
 /* Warm classroom desk and framed chalkboards */
 body{background:repeating-linear-gradient(0deg,#c4691a 0 94px,#8f470f 94px 97px)}
 body.room-active{background-image:linear-gradient(#17231d42,#17231d55),var(--room-image);background-size:cover;background-position:center;background-attachment:fixed}
@@ -80,6 +80,20 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 .rail h2{color:#ffe27a}
 .rail .track i{background:#ffd23f}
 #menuButton{background:#fff8e8;color:#17324d;border:2px solid #17324d;box-shadow:0 2px 0 #6b3a12}
+#shell{gap:clamp(12px,2vw,32px)}
+#stage{width:min(50.625vh,90vw);width:min(50.625dvh,90vw);height:auto;aspect-ratio:9/16;max-height:90vh;max-height:90dvh}
+.developer{color:#f4f1e4;display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.35}
+.developer .portrait{width:44px;height:44px;flex:none;border-radius:50%;background:#ffd23f;color:#17324d;display:grid;place-items:center;font-weight:800;overflow:hidden}
+.developer img{width:100%;height:100%;object-fit:cover}
+.developer a{color:#ffe27a}
+.developer.desktop{margin-top:22px;padding-top:14px;border-top:1px solid #b9864d}
+.rail{max-height:90vh;max-height:90dvh;overflow:auto}
+.developer.mobile{display:none}
+@media(max-width:1049px),(max-height:499px){
+  #shell{flex-direction:column;gap:0}
+  .developer.mobile{display:flex;max-height:10dvh;min-height:0;padding:4px 10px;font-size:11px}
+  .developer.mobile .portrait{width:min(36px,8dvh);height:min(36px,8dvh)}
+}
 </style>
 </head>
 <body>
@@ -90,9 +104,10 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 <div class="kicker">Campaign progress</div>
 <p id="railProgress">0 / 6 missions</p><div class="track"><i id="railBar" style="width:0%"></i></div>
 <div id="railList"></div>
+<div class="developer desktop"><span class="portrait" data-developer-photo>BR</span><div>Developed by <strong>Badhan Roy</strong><br><a href="https://www.facebook.com/BadhanAmitRoy.25/" target="_blank" rel="noopener noreferrer">Facebook</a></div></div>
 </aside>
 <main id="stage">
-<canvas id="game" width="880" height="1280" aria-label="Pen fight game board"></canvas>
+<canvas id="game" width="720" height="1280" aria-label="Pen fight game board"></canvas>
 <div id="pointsBadge" hidden>Flicks: 15 / 15</div>
 <button id="menuButton" hidden>Menu</button>
 <div id="overlay">
@@ -112,6 +127,8 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 <div id="onlineView" hidden>
 <div class="eyebrow">Online multiplayer</div><h2>Room lobby</h2>
 <p class="copy" id="roomStatus" role="status">Create a room or enter a friend's code.</p>
+<label class="caption" for="roomCount">Room capacity</label>
+<select id="roomCount"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option></select>
 <button class="btn primary" id="createRoom">Create room</button>
 <label class="caption" for="roomCode">Room ID</label>
 <input type="text" id="roomCode" maxlength="8" placeholder="8-character code" autocomplete="off">
@@ -139,6 +156,8 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 <div class="row">
 <button class="choice active" data-player="0">Player 1</button>
 <button class="choice" data-player="1">Player 2</button>
+<button class="choice" data-player="2">Player 3</button>
+<button class="choice" data-player="3">Player 4</button>
 </div>
 <canvas id="preview" width="600" height="140" aria-label="Pen name preview"></canvas>
 <label class="caption" for="penName">Name on pen</label>
@@ -152,11 +171,13 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 </div>
 <div id="quickView" hidden>
 <div class="eyebrow">Free play</div><h2>Practice match</h2>
-<p class="copy">Play at least three rounds. Win the match by taking a two-round lead.</p>
+<p class="copy">The first player to score 3 points wins. Each match starts with 10 flicks.</p>
 <div class="row">
 <button class="choice active" data-mode="cpu">Vs CPU</button>
-<button class="choice" data-mode="local">Two players</button>
+<button class="choice" data-mode="local">Local multiplayer</button>
 </div>
+<label class="caption" for="playerCount">Number of players</label>
+<select id="playerCount"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option></select>
 <div id="guestField" hidden>
 <label class="caption" for="guestName">Player 2 registration name</label>
 <input type="text" id="guestName" maxlength="16" placeholder="Player 2 name">
@@ -204,6 +225,7 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 </div>
 </div>
 </main>
+<div class="developer mobile"><span class="portrait" data-developer-photo>BR</span><div>Developed by <strong>Badhan Roy</strong> · <a href="https://www.facebook.com/BadhanAmitRoy.25/" target="_blank" rel="noopener noreferrer">Facebook</a></div></div>
 <aside class="rail" aria-label="Mission information">
 <div class="kicker" id="sideChapter">Field notes</div>
 <h2 id="sideTitle">The First Flick</h2>
