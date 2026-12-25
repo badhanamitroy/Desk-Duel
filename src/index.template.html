@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111c24">
+<title>Desk Duel — Last Bench League</title>
+
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d151c;color:#f5edda;font-family:system-ui,Segoe UI,sans-serif}
+body{background:radial-gradient(ellipse at 50% 40%,#293e48,#0d151c 70%)}
+#shell{display:flex;align-items:center;justify-content:center;gap:clamp(18px,3vw,60px);height:100%;height:100dvh;width:100%}
+#stage{position:relative;flex:none;width:min(100vw,56.25vh);width:min(100vw,56.25dvh);height:min(100vh,177.7778vw);height:min(100dvh,177.7778vw);overflow:hidden;container-type:inline-size;background:#101a22;box-shadow:0 0 65px #0008}
+canvas#game{display:block;width:100%;height:100%;touch-action:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+button:disabled{cursor:default;opacity:.48}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f4db9a;outline-offset:2px}
+[hidden]{display:none!important}
+#menuButton{position:absolute;bottom:2.1%;left:34%;width:32%;height:4.5%;border-radius:1.3cqw;background:#263744;color:#f5edda;font-size:2.7cqw;font-weight:700}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0a131b77}
+#card{width:88%;max-height:88%;overflow:auto;padding:4.5cqw;background:linear-gradient(145deg,#223944,#101b24);border:1px solid #58717a;border-radius:3cqw;box-shadow:0 2cqw 5cqw #0007;scrollbar-width:thin}
+.eyebrow{font-size:2.6cqw;letter-spacing:.3cqw;text-transform:uppercase;font-weight:800;color:#73ddc5;margin:0 0 1.5cqw}
+h1,h2,h3,p{margin:0}
+h1{font-size:7.4cqw;line-height:1.08;letter-spacing:-.3cqw}
+h2{font-size:5.5cqw;line-height:1.15}
+.copy{color:#bac9ca;font-size:3.3cqw;line-height:1.5;margin:2cqw 0}
+.row{display:flex;gap:1.5cqw;margin:1.8cqw 0}
+.row>*{flex:1;min-width:0}
+.btn,.choice,select,input[type=text]{border-radius:1.5cqw;border:1px solid #48616b;background:#293d49;padding:2.3cqw 2cqw;font-size:3.2cqw}
+.btn{width:100%;margin-top:1.5cqw;font-weight:700;text-align:center}
+.primary,.choice.active{background:#70dcc6;color:#102329;border-color:#70dcc6;font-weight:800}
+.primary{font-size:3.8cqw;padding:2.8cqw}
+.caption{display:block;margin:2.5cqw 0 1cqw;font-size:2.8cqw;color:#a5b9bd;font-weight:700}
+select,input[type=text]{width:100%;min-width:0}
+input[type=color]{width:100%;height:9cqw;background:#293d49;border:1px solid #48616b;border-radius:1.4cqw;padding:1cqw;cursor:pointer}
+.quote{margin:2cqw 0;padding:2.5cqw;border-left:.6cqw solid #70dcc6;background:#142630;color:#f5edda;font-size:3.3cqw;line-height:1.45}
+.tag{display:inline-block;border-radius:10cqw;background:#29404a;color:#9fe7d9;font-size:2.7cqw;padding:1cqw 2cqw;font-weight:700}
+.mission{display:flex;align-items:center;gap:2cqw;width:100%;text-align:left;margin:1.5cqw 0;padding:2cqw;background:#263b46;border:1px solid #435a64;border-radius:1.6cqw;color:#f5edda}
+.mission:disabled{opacity:.58}
+.num{font-size:3.5cqw;color:#70dcc6;font-weight:800}
+.mission strong{display:block;font-size:3.4cqw}
+.mission small{display:block;color:#aabec1;font-size:2.6cqw}
+#preview{width:100%;height:auto;margin:1.5cqw 0;background:#142630;border-radius:1.5cqw}
+.rail{display:none;width:clamp(210px,22vw,335px);flex:none;color:#b7c7c9}
+.rail .kicker{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#70dcc6;font-weight:800}
+.rail h2{font-size:clamp(24px,2.6vw,42px);color:#f5edda;letter-spacing:-1.5px;margin:8px 0 12px}
+.rail p{font-size:15px;line-height:1.55;margin:10px 0}
+.rail .rule{height:1px;background:#49606a;margin:20px 0}
+.rail .track{height:8px;background:#354952;border-radius:10px;overflow:hidden}
+.rail .track i{display:block;height:100%;background:#70dcc6;border-radius:10px}
+.rail .step{padding:9px 0;border-bottom:1px solid #344953;font-size:14px}
+.rail .current{color:#70dcc6;font-weight:750}
+@media(min-width:1050px) and (min-height:500px){.rail{display:block}}
+#stage{width:min(100vw,68.75vh);width:min(100vw,68.75dvh);height:min(100vh,145.4545vw);height:min(100dvh,145.4545vw)}
+.gate{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#22302bef;color:#f4f1e4}
+.gateCard{width:80%;padding:5cqw;border:7px solid #6b3a12;border-radius:14px;background:#22302b;box-shadow:0 6px 0 #4a2607}
+.gateCard input{margin:2cqw 0}.gateCard p{font-size:3.4cqw;line-height:1.5;margin:2cqw 0}
+#splash{text-align:center;animation:arrive 1.8s ease both}
+#splash h1{font-size:9cqw}
+@keyframes arrive{0%{opacity:0;transform:scale(.88)}25%,80%{opacity:1;transform:scale(1)}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#splash{animation:none}}
+#pointsBadge{position:absolute;top:13.2%;left:36%;width:28%;text-align:center;background:#ffd23f;color:#17324d;border:2px solid #17324d;border-radius:12px;font-size:2.4cqw;font-weight:800;z-index:2;pointer-events:none}
+/* Warm classroom desk and framed chalkboards */
+body{background:repeating-linear-gradient(0deg,#c4691a 0 94px,#8f470f 94px 97px)}
+body.room-active{background-image:linear-gradient(#17231d42,#17231d55),var(--room-image);background-size:cover;background-position:center;background-attachment:fixed}
+#stage{background:#c4691a;box-shadow:0 0 40px #542b1266}
+#overlay{background:#43230e55}
+#card,.rail{background:linear-gradient(145deg,#293b32,#22302b);color:#f4f1e4;border:clamp(4px,1.3cqw,9px) solid #6b3a12;border-radius:14px;box-shadow:0 6px 0 #4a2607,0 12px 24px #43230e66}
+h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
+.eyebrow,.caption,.rail .kicker,.rail .current{color:#ffe27a}
+.copy,.rail p{color:#f4f1e4}
+.btn,.choice,select,input[type=text],.mission{background:#fff8e8;color:#17324d;border:2px solid #17324d}
+.primary,.choice.active{background:#ffd23f;color:#17324d;border-color:#17324d}
+.quote{background:#192620;border-color:#ffd23f}
+.tag{background:#344c3e;color:#ffe27a}
+.num,.mission small{color:#1f7a4d}
+.rail{border-width:8px}
+.rail h2{color:#ffe27a}
+.rail .track i{background:#ffd23f}
+#menuButton{background:#fff8e8;color:#17324d;border:2px solid #17324d;box-shadow:0 2px 0 #6b3a12}
+</style>
+</head>
+<body>
+<div id="shell">
+<aside class="rail" aria-label="Campaign progress">
+<div class="kicker">Classroom games</div><h2>Desk Duel</h2>
+<p>Last Bench League</p><div class="rule"></div>
+<div class="kicker">Campaign progress</div>
+<p id="railProgress">0 / 6 missions</p><div class="track"><i id="railBar" style="width:0%"></i></div>
+<div id="railList"></div>
+</aside>
+<main id="stage">
+<canvas id="game" width="880" height="1280" aria-label="Pen fight game board"></canvas>
+<div id="pointsBadge" hidden>Flicks: 15 / 15</div>
+<button id="menuButton" hidden>Menu</button>
+<div id="overlay">
+<section id="card">
+<div id="homeView">
+<div class="eyebrow">The Classroom Game · Last Bench League</div>
+<p class="copy">Reenergize your nostalgia with friends</p>
+<h1>Desk Duel</h1>
+<p class="copy">From your first desk flick to the final bell. Meet the rivals, clear their challenges, and claim the class title.</p>
+<span class="tag" id="homeProgress">Mission 01 / 06</span>
+<button class="btn primary" id="continue">Continue campaign</button>
+<button class="btn" id="mapButton">Mission map</button>
+<button class="btn" id="customButton">Customize pens</button>
+<button class="btn" id="quickButton">Practice match</button>
+<button class="btn primary" id="onlineButton">Online multiplayer</button>
+</div>
+<div id="onlineView" hidden>
+<div class="eyebrow">Online multiplayer</div><h2>Room lobby</h2>
+<p class="copy" id="roomStatus" role="status">Create a room or enter a friend's code.</p>
+<button class="btn primary" id="createRoom">Create room</button>
+<label class="caption" for="roomCode">Room ID</label>
+<input type="text" id="roomCode" maxlength="8" placeholder="8-character code" autocomplete="off">
+<button class="btn" id="joinRoom">Join room</button>
+<button class="btn primary" id="readyRoom" hidden>Ready</button>
+<button class="btn" id="leaveRoom" hidden>Leave room</button>
+<button class="btn" data-back="home">Back</button>
+</div>
+<div id="mapView" hidden>
+<div class="eyebrow">Campaign</div><h2>Mission map</h2>
+<div id="missionList"></div>
+<button class="btn" data-back="home">Back</button>
+</div>
+<div id="briefView" hidden>
+<div class="eyebrow" id="briefChapter"></div><h2 id="briefTitle"></h2>
+<p class="copy" id="briefStory"></p>
+<div class="quote" id="briefQuote"></div>
+<span class="caption">Mission objective</span>
+<p class="copy" id="briefObjective"></p>
+<button class="btn primary" id="launchMission">Start mission</button>
+<button class="btn" data-back="map">Back to map</button>
+</div>
+<div id="customView" hidden>
+<div class="eyebrow">Pen workshop</div><h2>Make it yours</h2>
+<div class="row">
+<button class="choice active" data-player="0">Player 1</button>
+<button class="choice" data-player="1">Player 2</button>
+</div>
+<canvas id="preview" width="600" height="140" aria-label="Pen name preview"></canvas>
+<label class="caption" for="penName">Name on pen</label>
+<input id="penName" type="text" maxlength="16" autocomplete="off">
+<div class="row">
+<label><span class="caption">Pen color</span><input id="penColor" type="color"></label>
+<label><span class="caption">Pen model</span><select id="penModel"></select></label>
+</div>
+<button class="btn primary" id="saveCustom">Save pens</button>
+<button class="btn" data-back="home">Back</button>
+</div>
+<div id="quickView" hidden>
+<div class="eyebrow">Free play</div><h2>Practice match</h2>
+<p class="copy">Play at least three rounds. Win the match by taking a two-round lead.</p>
+<div class="row">
+<button class="choice active" data-mode="cpu">Vs CPU</button>
+<button class="choice" data-mode="local">Two players</button>
+</div>
+<div id="guestField" hidden>
+<label class="caption" for="guestName">Player 2 registration name</label>
+<input type="text" id="guestName" maxlength="16" placeholder="Player 2 name">
+<p class="copy">Local players share the device’s flicker balance.</p>
+</div>
+<span class="caption" id="levelLabel">Difficulty</span>
+<div class="row" id="levels">
+<button class="choice" data-level="easy">Easy</button>
+<button class="choice active" data-level="medium">Medium</button>
+<button class="choice" data-level="hard">Hard</button>
+</div>
+<button class="btn primary" id="launchQuick">Start practice</button>
+<button class="btn" data-back="home">Back</button>
+</div>
+<div id="resultView" hidden>
+<div class="eyebrow" id="resultTag"></div><h2 id="resultTitle"></h2>
+<p class="copy" id="resultStory"></p>
+<div class="quote" id="resultScore"></div>
+<button class="btn primary" id="resultAction"></button>
+<button class="btn" data-back="home">Main menu</button>
+</div>
+</section>
+</div>
+<div id="gate" class="gate">
+<div id="splash" class="gateCard">
+<div class="eyebrow">Desk Duel</div><h1>The Classroom Game</h1>
+<p>Reenergize your nostalgia with friends</p>
+<button class="btn primary" id="skipSplash">Continue</button>
+</div>
+<form id="registerForm" class="gateCard" hidden>
+<div class="eyebrow">The Classroom Game</div><h2>Register player</h2>
+<p>Enter your name to join the league.</p>
+<input type="text" id="registerName" maxlength="16" required placeholder="Player name">
+<button class="btn primary" id="joinButton">Join league</button>
+<p id="registerError" role="status"></p>
+</form>
+</div>
+<div id="rewardGate" class="gate" hidden>
+<div class="gateCard">
+<div class="eyebrow">Flicker points</div><h2 id="rewardTitle">Low balance</h2>
+<p id="rewardText"></p>
+<button class="btn primary" id="watchAd">Watch test ad · +5</button>
+<button class="btn" id="skipAd">Continue playing</button>
+<p id="adStatus" role="status"></p>
+</div>
+</div>
+</main>
+<aside class="rail" aria-label="Mission information">
+<div class="kicker" id="sideChapter">Field notes</div>
+<h2 id="sideTitle">The First Flick</h2>
+<p id="sideStory"></p><div class="rule"></div>
+<div class="kicker">How to play</div>
+<p>Grab your pen, pull back to aim, and release. Knock the rival off the desk while keeping your own pen on it.</p>
+<p>Flick near either end to add spin. Your name travels with the pen.</p>
+</aside>
+</div>
+<script>/*__ASSETS__*/</script>
+<script>/*__CAMPAIGN__*/</script>
+<script>/*__GAME__*/</script>
+</body>
+</html>

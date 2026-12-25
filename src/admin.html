@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desk Duel Admin</title><style>
+*{box-sizing:border-box}body{margin:0;background:repeating-linear-gradient(0deg,#c4691a 0 94px,#8f470f 94px 97px);font:16px system-ui;color:#f4f1e4}
+main{max-width:1050px;margin:32px auto;padding:20px}section,header{background:#22302b;border:7px solid #6b3a12;border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 5px 0 #4a2607}
+h1,h2{color:#ffe27a;margin:0 0 12px}input,textarea,button{font:inherit;border-radius:8px;padding:10px;border:2px solid #17324d}
+input,textarea{background:#fff8e8;color:#17324d}button{background:#ffd23f;color:#17324d;font-weight:700;cursor:pointer}
+label{display:block;margin:10px 0}textarea{width:100%}.stats{display:flex;gap:12px;flex-wrap:wrap}.stat{background:#344c3e;padding:14px;border-radius:8px;min-width:130px}.stat b{display:block;font-size:28px;color:#ffe27a}
+table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:9px;border-bottom:1px solid #567064}a{color:#ffe27a}[hidden]{display:none!important}
+</style></head><body><main>
+<header><h1>Classroom Admin</h1><a href="/">Back to game</a></header>
+<section id="login"><h2>Admin sign-in</h2><p>Use the password printed in the server window.</p>
+<form id="loginForm"><label>Password <input id="password" type="password" required></label><button>Sign in</button></form></section>
+<p id="notice" role="status"></p>
+<div id="dashboard" hidden>
+<section><h2>Game statistics</h2><div class="stats" id="stats"></div></section>
+<section><h2>Rewarded ad settings</h2><form id="adForm">
+<label><input id="enabled" type="checkbox"> Enable test rewarded ads</label>
+<label>Duration in seconds (5–30) <input id="duration" type="number" min="5" max="30" required></label>
+<label>Ad title <input id="title" maxlength="80" required></label>
+<label>Ad message <textarea id="body" maxlength="240" required></textarea></label>
+<p>Reward is 5 flicker points when balance is below 4, capped at 15.</p><button>Save ad settings</button>
+</form></section>
+<section><h2>Registered players</h2><button id="refresh">Refresh statistics</button>
+<div style="overflow:auto"><table><thead><tr><th>ID</th><th>Name</th><th>Points</th><th>Flicks</th><th>Ads</th><th>Joined</th></tr></thead><tbody id="users"></tbody></table></div></section>
+</div></main><script>
+const $=id=>document.getElementById(id);
+async function api(path,data){const r=await fetch(path,data===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw Error(j.error);return j}
+async function refresh(){try{
+ const j=await api("/api/admin/stats");$("login").hidden=true;$("dashboard").hidden=false;
+ $("stats").replaceChildren();for(const [key,value] of Object.entries(j.stats)){const d=document.createElement("div");d.className="stat";const b=document.createElement("b");b.textContent=value;d.append(b,document.createTextNode(key));$("stats").append(d)}
+ $("users").replaceChildren();for(const u of j.users){const tr=document.createElement("tr");for(const v of [u.id,u.name,u.points,u.shots,u.ads,new Date(u.created*1000).toLocaleDateString()]){const td=document.createElement("td");td.textContent=v;tr.append(td)}$("users").append(tr)}
+ $("enabled").checked=!!j.ad.enabled;$("duration").value=j.ad.duration;$("title").value=j.ad.title;$("body").value=j.ad.body;
+ }catch(e){$("notice").textContent=e.message}}
+$("loginForm").onsubmit=async e=>{e.preventDefault();try{await api("/api/admin/login",{password:$("password").value});$("password").value="";$("notice").textContent="";await refresh()}catch(e){$("notice").textContent=e.message}};
+$("adForm").onsubmit=async e=>{e.preventDefault();try{await api("/api/admin/ads",{enabled:$("enabled").checked,duration:+$("duration").value,title:$("title").value,body:$("body").value});$("notice").textContent="Ad settings saved."}catch(e){$("notice").textContent=e.message}};
+$("refresh").onclick=refresh;
+api("/api/admin/stats").then(refresh).catch(()=>{});
+</script></body></html>

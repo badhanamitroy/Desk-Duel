@@ -1,0 +1,22 @@
+name: Build and test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify release checksums
+        shell: pwsh
+        run: ./scripts/Update-Checksums.ps1 -Verify
+      - run: npm ci
+      - run: npm run build
+      - run: git diff --exit-code -- DeskDuel.html
+      - run: npm test

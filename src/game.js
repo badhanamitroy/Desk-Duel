@@ -1,0 +1,519 @@
+(() => {
+  "use strict";
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const $ = id => document.getElementById(id);
+  const overlay = $("overlay"), menuButton = $("menuButton");
+  const W = 3.1, H = 4.5, R = 0.13, HALF = 0.995, DT = 1 / 120;
+  const V = (x, y) => ({x, y});
+  const add = (a,b) => V(a.x+b.x,a.y+b.y);
+  const sub = (a,b) => V(a.x-b.x,a.y-b.y);
+  const mul = (a,s) => V(a.x*s,a.y*s);
+  const dot = (a,b) => a.x*b.x+a.y*b.y;
+  const cross = (a,b) => a.x*b.y-a.y*b.x;
+  const perp = a => V(-a.y,a.x);
+  const len = a => Math.hypot(a.x,a.y);
+  const unit = a => len(a) > 1e-8 ? mul(a,1/len(a)) : V(1,0);
+  const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
+  const rand = (a,b) => a+Math.random()*(b-a);
+  const axis = p => V(Math.cos(p.angle),Math.sin(p.angle));
+  const endpoints = p => [sub(p.pos,mul(axis(p),HALF)), add(p.pos,mul(axis(p),HALF))];
+  const inertiaInv = 1 / 0.43;
+
+  let online=null,roomEvents=null,balance=15,rewardOpen=false;
+  const settings={local:false,level:"medium",skins:[0,1]};
+  const missions=window.DESK_MISSIONS;
+  const defaults=()=>({names:["Player","Rival"],colors:["#58b5ff","#ff6952"],skins:[0,1],progress:0});
+  let profile=defaults();
+  try {const p=JSON.parse(localStorage.getItem("deskDuelLastBenchV2")||"null");if(p)profile={...profile,...p};}catch(_){}
+  settings.skins=profile.skins.slice();
+  function saveProfile(){try{localStorage.setItem("deskDuelLastBenchV2",JSON.stringify(profile));}catch(_){}}
+  let pens=[],scores=[0,0],turn=0,round=1,phase="menu",phaseTime=0,simTime=0,settled=0,drag=null,message="";
+  let wood,images=[],roomImages={},spriteCache=new Map(),audioCtx,lastHit=-1,penTouching=false;
+  let campaign=false,activeMission=0,selectedMission=0,shots=0,selfOuts=0,menuView="home",editingPlayer=0,draft=null,resultWon=false;
+  function currentMission(){return campaign?missions[activeMission]:null;}
+  function nameFor(i){return online?.players?.[i]||((campaign&&i===1)?currentMission().rival:profile.names[i]);}
+  function colorFor(i){return online?["#58b5ff","#ff6952"][i]:(campaign&&i===1)?currentMission().color:profile.colors[i];}
+  function skinFor(i){return online?i:(campaign&&i===1)?currentMission().skin:settings.skins[i];}
+  function matchWinner(){return round>=3&&Math.abs(scores[0]-scores[1])>=2?(scores[0]>scores[1]?0:1):null;}
+  function penSprite(skin,color){
+    const key=skin+color;if(!images[skin])return null;
+    if(!spriteCache.has(key)){if(spriteCache.size>30)spriteCache.clear();spriteCache.set(key,tint(images[skin],color));}
+    return spriteCache.get(key);
+  }
+  function sound(kind) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      const t = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      const spec = {flick:[740,220,.10,.12],hit:[390,150,.07,.11],
+        fall:[310,65,.42,.09],point:[520,880,.38,.12]}[kind];
+      osc.type = kind === "hit" ? "triangle" : "sine";
+      osc.frequency.setValueAtTime(spec[0],t);
+      osc.frequency.exponentialRampToValueAtTime(spec[1],t+spec[2]);
+      gain.gain.setValueAtTime(.001,t);
+      gain.gain.exponentialRampToValueAtTime(spec[3],t+.003);
+      gain.gain.exponentialRampToValueAtTime(.001,t+spec[2]);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t+spec[2]+.01);
+    } catch (_) {}
+  }
+
+  function loadImage(src) {
+    return new Promise((resolve,reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+  function tint(img,color) {
+    const c = document.createElement("canvas");
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext("2d");
+    g.drawImage(img,0,0);
+    g.globalCompositeOperation = "multiply";
+    g.fillStyle = color; g.fillRect(0,0,c.width,c.height);
+    g.globalCompositeOperation = "destination-in";
+    g.drawImage(img,0,0);
+    return c;
+  }
+  function makePen(player,pos,angle) {
+    return {player,pos,angle,vel:V(0,0),omega:0,out:false,outAt:0};
+  }
+  function placeRound() {
+    pens = [makePen(0,V(0,2.8),-.45),makePen(1,V(0,-2.8),.45)];
+    drag = null; settled = 0;
+  }
+  function setPhase(p) { phase = p; phaseTime = 0; }
+  function beginTurn(p) { turn = p; drag = null; setPhase("aim");
+    if(!online&&(p===0||settings.local))offerReward();
+  }
+
+  function showView(view){
+    menuView=view;for(const v of ["home","map","brief","custom","quick","result","online"])$(v+"View").hidden=v!==view;
+    overlay.hidden=false;menuButton.hidden=true;setPhase(view==="result"?"end":"menu");
+    $("homeProgress").textContent=profile.progress>=missions.length?"Campaign complete":"Mission "+String(profile.progress+1).padStart(2,"0")+" / 06";
+    $("continue").textContent=profile.progress?"Continue campaign":"Start campaign";
+    $("railProgress").textContent=profile.progress+" / "+missions.length+" missions";
+    $("railBar").style.width=(profile.progress/missions.length*100)+"%";
+    const list=$("railList");list.replaceChildren();
+    missions.forEach((m,i)=>{const row=document.createElement("div");row.className="step";row.textContent=(i<profile.progress?"✓ ":"· ")+m.title;list.appendChild(row);});
+    const m=missions[campaign?activeMission:selectedMission]||missions[0];
+    $("sideChapter").textContent=m.venue;$("sideTitle").textContent=m.title;$("sideStory").textContent=m.story;
+  }
+  function showMenu(){
+    if(online)disconnectRoom();
+    $("pointsBadge").hidden=true;closeReward();campaign=false;scores=[0,0];round=1;selectedMission=Math.min(profile.progress,missions.length-1);placeRound();showView("home");
+  }
+  function showBrief(i){
+    if(i<0||i>profile.progress||i>=missions.length)return;
+    campaign=false;selectedMission=i;const m=missions[i];
+    $("briefChapter").textContent="Mission "+(i+1)+" / "+m.venue;$("briefTitle").textContent=m.title;
+    $("briefStory").textContent=m.story;$("briefQuote").textContent=m.rival+" · "+m.quote;
+    $("briefObjective").textContent="Win by two rounds after at least three rounds."+(m.maxSelfOut?" Limit self-outs to "+m.maxSelfOut+".":"");
+    showView("brief");
+  }
+  function finishMatch(won,reason){
+    resultWon=won;if(campaign&&won){profile.progress=Math.max(profile.progress,activeMission+1);saveProfile();}
+    $("resultTag").textContent=campaign?"Campaign":"Practice match";
+    $("resultTitle").textContent=won?"Match complete":"Match finished";
+    $("resultStory").textContent=campaign&&won?currentMission().win:reason;
+    $("resultScore").textContent=nameFor(0)+" "+scores[0]+" – "+scores[1]+" "+nameFor(1);
+    $("resultAction").textContent=campaign&&won&&activeMission<missions.length-1?"Next mission":"Play again";
+    showView("result");
+  }
+  function startMatch(){
+    balance=15;updateBalance();scores=[0,0];round=1;shots=0;selfOuts=0;placeRound();overlay.hidden=true;menuButton.hidden=false;beginTurn(0);
+  }
+  function updateBalance(){
+    $("pointsBadge").hidden=false;$("pointsBadge").textContent="Flicks: "+balance+" / 15";
+  }
+  function closeReward(){rewardOpen=false;$("rewardGate").hidden=true;}
+  function offerReward(){
+    if(balance>=4||rewardOpen)return;
+    rewardOpen=true;$("rewardGate").hidden=false;
+    $("rewardText").textContent=balance+" points left. Complete the 8-second test placement for 5 points.";
+    $("skipAd").hidden=balance===0;$("adStatus").textContent="";$("watchAd").disabled=false;
+  }
+  $("skipAd").addEventListener("click",closeReward);
+  $("watchAd").addEventListener("click",async ()=>{
+    $("watchAd").disabled=true;
+    try{
+      const reward=online?await roomPost("reward-start",{}):{duration:8};
+      for(let n=reward.duration;n>0;n--){$("adStatus").textContent="Test placement · "+n+"s";await new Promise(r=>setTimeout(r,1000));}
+      if(online){const r=await roomPost("reward-claim",{id:reward.id});balance=r.points;}
+      else balance=Math.min(15,balance+5);
+      updateBalance();closeReward();
+    }catch(e){$("adStatus").textContent=e.message;}
+    finally{$("watchAd").disabled=false;}
+  });
+  function requestShot(dir,power,contact){
+    if(online){roomPost("shot",{x:dir.x,y:dir.y,power,cx:contact.x,cy:contact.y}).catch(console.warn);return;}
+    if(balance<=0){offerReward();return;}
+    balance--;updateBalance();fire(dir,power,contact);
+  }
+  function fire(dir,power,contact) {
+    const p = pens[turn], impulse = mul(unit(dir),power);
+    p.vel = add(p.vel,impulse);
+    p.omega = clamp(p.omega + cross(sub(contact,p.pos),impulse)*inertiaInv,-12,12);
+    drag = null; settled = 0; setPhase("moving"); sound("flick");
+  }
+  function closestSegments(a,b,c,d) {
+    const u=sub(b,a), v=sub(d,c), w=sub(a,c);
+    const A=dot(u,u), B=dot(u,v), C=dot(v,v), D=dot(u,w), E=dot(v,w);
+    const den=A*C-B*B;
+    let s=den>1e-9 ? clamp((B*E-C*D)/den,0,1) : 0;
+    let t=(B*s+E)/C;
+    if (t<0) {t=0; s=clamp(-D/A,0,1);}
+    else if (t>1) {t=1; s=clamp((B-D)/A,0,1);}
+    return [add(a,mul(u,s)),add(c,mul(v,t))];
+  }
+  function collide(a,b) {
+    const ea=endpoints(a), eb=endpoints(b);
+    const pair=closestSegments(ea[0],ea[1],eb[0],eb[1]);
+    const delta=sub(pair[1],pair[0]), dist=len(delta);
+    if (dist >= 2*R) {penTouching=false;return;}
+    if(!penTouching)sound("hit");penTouching=true;
+    const n=dist>1e-7 ? mul(delta,1/dist) : unit(sub(b.pos,a.pos));
+    const point=mul(add(pair[0],pair[1]),.5);
+    const ra=sub(point,a.pos), rb=sub(point,b.pos);
+    const relative=() => sub(add(b.vel,mul(perp(rb),b.omega)),add(a.vel,mul(perp(ra),a.omega)));
+    const vn=dot(relative(),n);
+    if (vn<0) {
+      const k=2+cross(ra,n)**2*inertiaInv+cross(rb,n)**2*inertiaInv;
+      const j=-(1+.42)*vn/k, impulse=mul(n,j);
+      a.vel=sub(a.vel,impulse); b.vel=add(b.vel,impulse);
+      a.omega-=cross(ra,impulse)*inertiaInv; b.omega+=cross(rb,impulse)*inertiaInv;
+      const tangent=perp(n);
+      const kt=2+cross(ra,tangent)**2*inertiaInv+cross(rb,tangent)**2*inertiaInv;
+      const jt=clamp(-dot(relative(),tangent)/kt,-.12*j,.12*j), friction=mul(tangent,jt);
+      a.vel=sub(a.vel,friction); b.vel=add(b.vel,friction);
+      a.omega-=cross(ra,friction)*inertiaInv; b.omega+=cross(rb,friction)*inertiaInv;
+      if (-vn>.45 && simTime-lastHit>.09) {sound("hit"); lastHit=simTime;}
+    }
+    const correction=mul(n,Math.max(0,2*R-dist-.001)*.45);
+    a.pos=sub(a.pos,correction); b.pos=add(b.pos,correction);
+  }
+  function edgeDistance(p,d) {
+    const x=Math.abs(d.x)<.001 ? 1000 : ((d.x>0?W:-W)-p.x)/d.x;
+    const y=Math.abs(d.y)<.001 ? 1000 : ((d.y>0?H:-H)-p.y)/d.y;
+    return Math.max(0,Math.min(x,y));
+  }
+  function aiShot() {
+    const origin=pens[turn].pos, target=pens[1-turn].pos;
+    const direct=unit(sub(target,origin)), side=perp(direct);
+    let best=direct, bestScore=-Infinity;
+    for (let i=0;i<28;i++) {
+      const dir=unit(sub(add(target,mul(side,i?rand(-.48,.48):0)),origin));
+      const along=Math.max(0,dot(sub(target,origin),dir));
+      let normal=sub(target,add(origin,mul(dir,along)));
+      const miss=len(normal);
+      normal=miss<.04 ? dir : mul(normal,1/miss);
+      const score=4/(.7+edgeDistance(target,normal))+dot(dir,normal)
+        -Math.max(0,miss-.3)*6-Math.max(0,2.7-edgeDistance(origin,dir))*1.4;
+      if (score>bestScore) {bestScore=score; best=dir;}
+    }
+    const error={easy:20,medium:8,hard:3}[settings.level]*Math.PI/180;
+    const a=Math.atan2(best.y,best.x)+rand(-error,error);
+    best=V(Math.cos(a),Math.sin(a));
+    const power=Math.min(rand(6.5,9.2),Math.max(2.5,edgeDistance(origin,best)*1.65*.82));
+    fire(best,power,origin);
+  }
+
+  function resolvePoint(){
+    if(pens[0].out&&pens[1].out){message="Tie! Replay round";setPhase("point");return;}
+    const winner=pens[0].out?1:0;scores[winner]++;if(pens[0].out)selfOuts++;
+    message="OUT! "+nameFor(winner)+" scores";setPhase("point");sound("point");
+  }
+  function collideObstacle(p,o){
+    const e=endpoints(p),d=sub(e[1],e[0]),center=V(o.x,o.y);
+    const t=clamp(dot(sub(center,e[0]),d)/dot(d,d),0,1);
+    const near=add(e[0],mul(d,t)),delta=sub(near,center),dist=len(delta);
+    if(dist>=R+o.r)return;
+    const n=dist>1e-6?mul(delta,1/dist):unit(sub(p.pos,center)),arm=sub(near,p.pos);
+    const vn=dot(add(p.vel,mul(perp(arm),p.omega)),n);
+    if(vn<0){const j=mul(n,-1.45*vn/(1+cross(arm,n)**2*inertiaInv));p.vel=add(p.vel,j);p.omega+=cross(arm,j)*inertiaInv;}
+    p.pos=add(p.pos,mul(n,(R+o.r-dist)*.85));
+  }
+  function step(dt) {
+    if (online || phase==="menu" || phase==="end") return;
+    simTime+=dt; phaseTime+=dt;
+    if (phase==="aim") {
+      if (!settings.local && turn===1 && phaseTime>=.8) aiShot();
+      return;
+    }
+    if (phase==="point") {
+      if (phaseTime>=1.8) {
+        if (matchWinner()!==null && !(pens[0].out&&pens[1].out)) {
+          message=scores[0]>=3 ? "Blue wins the match" : "Red wins the match";
+          finishMatch(matchWinner()===0,message);
+        } else if(pens[0].out&&pens[1].out){const t=turn;placeRound();beginTurn(t);}
+        else if(campaign&&currentMission().maxSelfOut&&selfOuts>currentMission().maxSelfOut){finishMatch(false,"Too many self-outs");}
+        else {round++; placeRound(); beginTurn(round%2===1?0:1);}
+      }
+      return;
+    }
+    if (phase!=="moving") return;
+    const fallen=pens.find(p=>p.out);
+    if(fallen&&simTime-fallen.outAt>=.12){
+      for(const p of pens)if(!p.out){p.vel=V(0,0);p.omega=0;}
+    }
+    for (const p of pens) {
+      if (p.out) continue;
+      p.pos=add(p.pos,mul(p.vel,dt)); p.angle+=p.omega*dt;
+      p.vel=mul(p.vel,Math.exp(-1.65*dt)); p.omega*=Math.exp(-2.2*dt);
+    }
+    if (!pens[0].out && !pens[1].out) collide(pens[0],pens[1]);
+    for(const o of currentMission()?.obstacles||[])for(const p of pens)if(!p.out)collideObstacle(p,o);
+    for (const p of pens) {
+      if (!p.out && (Math.abs(p.pos.x)>W || Math.abs(p.pos.y)>H)) {
+        p.out=true; p.outAt=simTime; p.vel=V(0,0); p.omega=0; sound("fall");
+      }
+    }
+    if (pens.some(p=>p.out)) {
+      if (pens.every(p=>!p.out || simTime-p.outAt>=.55)) resolvePoint();
+      return;
+    }
+    const moving=pens.some(p=>len(p.vel)>.08 || Math.abs(p.omega)>.16);
+    settled=moving?0:settled+dt;
+    if (settled>=.35 || phaseTime>=14) {
+      for (const p of pens) {p.vel=V(0,0); p.omega=0;}
+      beginTurn(1-turn);
+    }
+  }
+
+  function worldPoint(e) {
+    const r=canvas.getBoundingClientRect();
+    return V(((e.clientX-r.left)*880/r.width-80-360)/100,
+             ((e.clientY-r.top)*1280/r.height-640)/100);
+  }
+  function distanceToPen(point,p) {
+    const e=endpoints(p), d=sub(e[1],e[0]);
+    const t=clamp(dot(sub(point,e[0]),d)/dot(d,d),0,1);
+    return len(sub(point,add(e[0],mul(d,t))));
+  }
+  canvas.addEventListener("pointerdown",e=>{
+    if (phase!=="aim" || ((online && online.seat!==turn) || (!online && !settings.local && turn===1)) || drag || e.button!==0) return;
+    const point=worldPoint(e), p=pens[turn];
+    if (distanceToPen(point,p)>(e.pointerType==="touch"?.38:.25)) return;
+    drag={id:e.pointerId,start:point,current:point,contact:point};
+    canvas.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  canvas.addEventListener("pointermove",e=>{
+    if (drag && drag.id===e.pointerId) {drag.current=worldPoint(e); e.preventDefault();}
+  });
+  canvas.addEventListener("pointerup",e=>{
+    if (!drag || drag.id!==e.pointerId) return;
+    const pull=sub(drag.start,worldPoint(e)), power=clamp(len(pull)/2.1,0,1);
+    const contact=drag.contact;
+    if (power>=.08 && phase==="aim") requestShot(unit(pull),power*9.5,contact);
+    else drag=null;
+    e.preventDefault();
+  });
+  canvas.addEventListener("pointercancel",()=>{drag=null;});
+  canvas.addEventListener("lostpointercapture",()=>{drag=null;});
+  window.addEventListener("blur",()=>{drag=null;});
+  window.addEventListener("keydown",e=>{
+    if (e.key==="Escape" && phase!=="menu" && phase!=="end") showMenu();
+  });
+  menuButton.addEventListener("click",()=>showMenu());
+  
+
+  function rounded(x,y,w,h,r,color) {
+    ctx.fillStyle=color; ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill();
+  }
+  function text(s,x,y,size,color,weight=500,align="center") {
+    ctx.fillStyle=color; ctx.font=weight+" "+size+"px system-ui, Segoe UI, sans-serif";
+    ctx.textAlign=align; ctx.textBaseline="middle"; ctx.fillText(s,x,y);
+  }
+  function drawDesk() {
+    ctx.fillStyle="#101a22"; ctx.fillRect(0,0,720,1280);
+    const room=roomImages[currentMission()?.background];
+    const bg=ctx.createRadialGradient(360,600,90,360,600,760);
+    bg.addColorStop(0,"#2a3a42"); bg.addColorStop(1,"#0e171f");
+    ctx.fillStyle=bg; ctx.fillRect(-80,0,880,1280);
+    if(room){const k=Math.max(880/room.width,1280/room.height),w=room.width*k,h=room.height*k;
+      ctx.drawImage(room,360-w/2,640-h/2,w,h);ctx.fillStyle="#15231d30";ctx.fillRect(-80,0,880,1280);}
+    ctx.save(); ctx.shadowColor="#000a"; ctx.shadowBlur=24; ctx.shadowOffsetY=9;
+    rounded(46,187,628,908,5,"#663c20"); ctx.restore();
+    ctx.fillStyle="#b9864d"; ctx.fillRect(48,188,624,904);
+    if (wood) ctx.drawImage(wood,50,190,620,900);
+    ctx.save(); ctx.strokeStyle="#623d2470"; ctx.lineWidth=2;
+    ctx.setLineDash([23,23]); ctx.beginPath(); ctx.moveTo(63,640);ctx.lineTo(657,640);ctx.stroke();
+    ctx.restore();
+  }
+  function drawPen(p) {
+    const t=p.out ? clamp((simTime-p.outAt)/.55,0,1) : 0;
+    if (t>=1) return;
+    ctx.save(); ctx.translate(p.pos.x,p.pos.y); ctx.rotate(p.angle);
+    if (!p.out) {
+      ctx.save(); ctx.translate(.025,.045); ctx.scale(1.15,.18);
+      const shadow=ctx.createRadialGradient(0,0,.3,0,0,1);
+      shadow.addColorStop(0,"#1b100c80");shadow.addColorStop(1,"#1b100c00");
+      ctx.fillStyle=shadow;ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill();ctx.restore();
+    } else {
+      ctx.translate(0,t*t*.45);ctx.rotate(t*.5);ctx.scale(1-t*.7,1-t*.7);ctx.globalAlpha=1-t;
+    }
+    ctx.rotate(Math.PI/2);
+    const img=penSprite(skinFor(p.player),colorFor(p.player));
+    if (img) ctx.drawImage(img,-160/290/2,-720/290/2,160/290,720/290);
+    ctx.restore();
+    ctx.save();ctx.font="700 .105px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.lineWidth=.025;ctx.strokeStyle="#17232cbb";ctx.fillStyle="#fff5df";
+    ctx.strokeText(nameFor(p.player),0,0,1.38);ctx.fillText(nameFor(p.player),0,0,1.38);ctx.restore();
+  }
+  function drawAim() {
+    if (!drag || phase!=="aim") return;
+    const pull=sub(drag.start,drag.current), power=clamp(len(pull)/2.1,0,1);
+    if (power<.01) return;
+    const dir=unit(pull), origin=pens[turn].pos, length=.95+power*2.65;
+    ctx.save();ctx.strokeStyle="#7bffe1";ctx.lineWidth=.045;ctx.lineCap="round";
+    ctx.setLineDash([.085,.075]);ctx.beginPath();
+    const a=add(origin,mul(dir,.95)), b=add(origin,mul(dir,length));
+    ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    ctx.setLineDash([]);ctx.fillStyle="#7bffe1";ctx.beginPath();ctx.arc(b.x,b.y,.075,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+
+  function drawHud(){
+    rounded(20,20,680,148,18,"#1b2d37");
+    text((online?"ONLINE":campaign?"CAMPAIGN":"PRACTICE")+" / ROUND "+round,360,42,19,"#70dcc6",750);
+    for(let i=0;i<2;i++){const x=i?540:180;text(nameFor(i),x,87,25,"#f5edda",750);text(String(scores[i]),x,125,27,colorFor(i),800);}
+    text("VS",360,94,20,"#9aafb4",700);rounded(20,1110,680,150,18,"#1b2d37");
+    text(phase==="moving"?"Pens moving":phase==="point"||phase==="end"?message:nameFor(turn)+"’s turn",360,1139,25,"#f5edda",750);
+    text("Drag your pen back and release",360,1177,17,"#a9bdc1");
+  }
+  function render(){
+    ctx.save();ctx.translate(80,0);drawDesk();ctx.save();ctx.translate(360,640);ctx.scale(100,100);
+    for(const o of currentMission()?.obstacles||[]){ctx.fillStyle=o.type==="eraser"?"#ba658b":"#394e64";ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();}
+    drawAim();pens.forEach(drawPen);ctx.restore();drawHud();
+    if(phase==="point"){rounded(120,578,480,95,18,"#14232ded");text(message,360,625,31,"#70dcc6",800);}
+    ctx.restore();
+  }
+  let last=0,accumulator=0;
+  function frame(now){if(!last)last=now;accumulator+=Math.min(.05,(now-last)/1000);last=now;
+    while(accumulator>=DT){step(DT);accumulator-=DT;}render();requestAnimationFrame(frame);}
+  function showMap(){
+    const list=$("missionList");list.replaceChildren();
+    missions.forEach((m,i)=>{const b=document.createElement("button");b.className="mission";b.disabled=i>profile.progress;
+      b.textContent=(i+1)+". "+m.title+" · "+m.venue;b.addEventListener("click",()=>showBrief(i));list.appendChild(b);});
+    showView("map");
+  }
+  function launchMission(){campaign=true;activeMission=selectedMission;settings.local=false;startMatch();}
+  $("continue").addEventListener("click",()=>showBrief(Math.min(profile.progress,missions.length-1)));
+  $("mapButton").addEventListener("click",showMap);
+  $("launchMission").addEventListener("click",launchMission);
+  $("quickButton").addEventListener("click",()=>showView("quick"));
+  $("launchQuick").addEventListener("click",()=>{campaign=false;startMatch();});
+  document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{
+    settings.local=b.dataset.mode==="local";
+    document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));
+    $("levels").hidden=settings.local;$("levelLabel").hidden=settings.local;$("guestField").hidden=!settings.local;
+  }));
+  document.querySelectorAll("[data-level]").forEach(b=>b.addEventListener("click",()=>{
+    settings.level=b.dataset.level;document.querySelectorAll("[data-level]").forEach(x=>x.classList.toggle("active",x===b));
+  }));
+  $("customButton").addEventListener("click",()=>{draft={names:profile.names.slice(),colors:profile.colors.slice(),skins:profile.skins.slice()};editingPlayer=0;showView("custom");fillDraft();});
+  function captureDraft(){if(!draft)return;draft.names[editingPlayer]=$("penName").value.trim().slice(0,16)||"Player";
+    draft.colors[editingPlayer]=$("penColor").value;draft.skins[editingPlayer]=Number($("penModel").value)||0;}
+  function fillDraft(){
+    $("penName").value=draft.names[editingPlayer];$("penColor").value=draft.colors[editingPlayer];$("penModel").value=draft.skins[editingPlayer];
+    document.querySelectorAll("[data-player]").forEach(b=>b.classList.toggle("active",Number(b.dataset.player)===editingPlayer));
+    drawPreview();
+  }
+  function drawPreview(){
+    const c=$("preview"),g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);
+    const img=penSprite(Number($("penModel").value)||0,$("penColor").value);
+    if(img){g.save();g.translate(c.width/2,c.height/2);g.rotate(Math.PI/2);g.drawImage(img,-34,-130,68,260);g.restore();}
+  }
+  document.querySelectorAll("[data-player]").forEach(b=>b.addEventListener("click",()=>{captureDraft();editingPlayer=Number(b.dataset.player);fillDraft();}));
+  for(const id of ["penName","penColor","penModel"])$(id).addEventListener("input",drawPreview);
+  $("saveCustom").addEventListener("click",()=>{captureDraft();Object.assign(profile,draft);settings.skins=profile.skins.slice();saveProfile();showMenu();});
+  document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>b.dataset.back==="map"?showMap():showMenu()));
+  $("resultAction").addEventListener("click",()=>{
+    if(online){roomPost("rematch",{}).then(()=>$("resultAction").textContent="Waiting for opponent").catch(console.warn);return;}
+    if(campaign){if(resultWon&&activeMission<missions.length-1)showBrief(activeMission+1);else showBrief(activeMission);}
+    else startMatch();
+  });
+  async function roomPost(action,extra){
+    const body={name:profile.names[0],...(online?{room:online.room,token:online.token}:{}),...extra};
+    const r=await fetch("/api/room/"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const j=await r.json();if(!r.ok)throw Error(j.error||"Room request failed");return j;
+  }
+  function disconnectRoom(){
+    closeReward();const old=online;online=null;if(roomEvents){roomEvents.close();roomEvents=null;}
+    if(old)fetch("/api/room/leave",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({room:old.room,token:old.token})}).catch(()=>{});
+    $("leaveRoom").hidden=true;$("readyRoom").hidden=true;$("readyRoom").disabled=false;$("createRoom").disabled=false;$("joinRoom").disabled=false;
+  }
+  async function enterRoom(action){
+    if(online)return;$("roomStatus").textContent="Connecting…";
+    try{
+      const r=await roomPost(action,{room:$("roomCode").value.trim().toUpperCase()});online=r;$("roomCode").value=r.room;
+      $("roomStatus").textContent="Room ID: "+r.room+" · Waiting for opponent";
+      $("createRoom").disabled=true;$("joinRoom").disabled=true;$("leaveRoom").hidden=false;$("readyRoom").hidden=false;
+      const query="?room="+encodeURIComponent(r.room)+"&token="+encodeURIComponent(r.token);
+      const receive=e=>{
+        const data=JSON.parse(e.data);if(data.type==="closed"){showMenu();return;}
+        if(!online||data.type!=="state")return;
+        if(!data.started){
+          $("roomStatus").textContent="Room ID: "+online.room+" · "+(data.players.length<2?"Waiting for opponent":data.players.join(" vs "));
+          $("readyRoom").disabled=!!data.ready?.[online.seat];return;
+        }
+        online.players=data.players;const st=data.state,previous=phase;
+        pens=st.pens;scores=st.scores;turn=st.turn;round=st.round;message=st.message;simTime=st.simTime;
+        campaign=false;settings.local=true;phase=st.phase;drag=null;
+        balance=data.points?.[online.seat]??15;updateBalance();
+        if(phase==="aim"&&turn===online.seat)offerReward();
+        if(phase==="end"){
+          resultWon=scores[online.seat]>scores[1-online.seat];$("resultTag").textContent="Online match";
+          $("resultTitle").textContent=resultWon?"You won":"Match complete";$("resultStory").textContent="Request a rematch to play again.";
+          $("resultScore").textContent=nameFor(0)+" "+scores[0]+" – "+scores[1]+" "+nameFor(1);
+          $("resultAction").textContent="Rematch";showView("result");
+        }else{
+          $("overlay").hidden=true;$("menuButton").hidden=false;
+          if(previous!==phase&&phase==="moving")sound("flick");
+          if(previous!==phase&&phase==="point")sound("point");
+        }
+      };
+      const fallback=()=>{
+        if(!online)return;
+        roomEvents=new EventSource("/api/events"+query);
+        roomEvents.onmessage=receive;
+        roomEvents.onerror=()=>{if(online)$("roomStatus").textContent="Connection interrupted. Reconnecting…";};
+      };
+      try{
+        roomEvents=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/socket"+query);
+        roomEvents.onmessage=receive;
+        roomEvents.onclose=()=>{if(online)fallback();};
+        roomEvents.onerror=()=>{};
+      }catch(_){fallback();}
+    }catch(e){$("roomStatus").textContent=e.message;}
+  }
+  $("onlineButton").addEventListener("click",()=>showView("online"));
+  $("createRoom").addEventListener("click",()=>enterRoom("create"));
+  $("joinRoom").addEventListener("click",()=>enterRoom("join"));
+  $("readyRoom").addEventListener("click",()=>roomPost("ready",{}).then(()=>$("readyRoom").disabled=true).catch(e=>$("roomStatus").textContent=e.message));
+  $("leaveRoom").addEventListener("click",()=>{disconnectRoom();$("roomStatus").textContent="Left room.";});
+  let splashDone=false,guestReady=false;
+  function finishSplash(){splashDone=true;$("splash").hidden=true;if(guestReady)$("gate").hidden=true;else $("registerForm").hidden=false;}
+  $("skipSplash").addEventListener("click",finishSplash);
+  $("registerForm").addEventListener("submit",e=>{
+    e.preventDefault();const n=$("registerName").value.trim().slice(0,16);if(!n)return;
+    profile.names[0]=n;saveProfile();guestReady=true;try{localStorage.setItem("deskDuelGuestReady","yes");}catch(_){}
+    $("gate").hidden=true;showMenu();
+  });
+  async function init(){
+    try{
+      try{guestReady=localStorage.getItem("deskDuelGuestReady")==="yes";}catch(_){}
+      const assets=window.DESK_ASSETS;wood=await loadImage(assets.wood);
+      await Promise.all(Object.entries(assets.rooms||{}).map(async ([k,v])=>{try{roomImages[k]=await loadImage(v);}catch(_){}}));
+      images=await Promise.all(assets.pens.map(p=>loadImage(p.src)));
+      assets.pens.forEach((p,n)=>{const o=document.createElement("option");o.value=n;o.textContent=p.name;$("penModel").appendChild(o);});
+      showMenu();setTimeout(finishSplash,1500);requestAnimationFrame(frame);
+    }catch(e){console.error(e);$("registerError").textContent="Could not load game assets.";}
+  }
+  init();
+})();
