@@ -4,6 +4,8 @@ A browser-based pen-flicking game with campaign, CPU practice, local multiplayer
 
 The first player to score 3 points wins. Practice and regular campaign matches start with 10 flicks. The final campaign mission starts with 15. Local human players share a flick balance, while online players each have their own balance. Bots do not consume the human balance.
 
+In every mode, players fight until only one pen remains on the table. That survivor earns one point for the round. All players return at the start of the next round, and the match ends as soon as a player reaches 3 points. A match can finish 3–0, 3–1 or 3–2. If all pens fall in the same round, that round is replayed without awarding a point.
+
 The opening screen offers **Start new game** and **Resume game**. New games ask for a player name, then let you choose CPU practice, online multiplayer, or campaign. A local match is saved in the browser after each turn, so Resume returns to the last settled board position. Starting a new match asks before replacing that save.
 
 The playing table uses a 9:16 width-to-height ratio and fits within 90% of the viewport.

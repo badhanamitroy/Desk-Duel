@@ -47,13 +47,14 @@
     writeSave({kind:"local",campaign,activeMission,settings:{local:settings.local,level:settings.level,count:matchCount()},
       profile:{names:profile.names.slice(),colors:profile.colors.slice(),skins:profile.skins.slice()},
       scores:scores.slice(),turn,round,balance,capacity,shots,selfOuts,
-      pens:pens.map(p=>({pos:{...p.pos},angle:p.angle}))});
+      simTime,pens:pens.map(p=>({pos:{...p.pos},angle:p.angle,out:!!p.out,outAt:p.outAt||0}))});
   }
   function restoreLocal(s){
     const n=s?.settings?.count;
     const finite=Number.isFinite;
     if(s?.kind!=="local"||![2,3,4].includes(n)||!Array.isArray(s.pens)||s.pens.length!==n||
-      !s.pens.every(p=>p&&finite(p.pos?.x)&&finite(p.pos?.y)&&finite(p.angle)&&Math.abs(p.pos.x)<=W&&Math.abs(p.pos.y)<=H)||
+      !s.pens.every(p=>p&&finite(p.pos?.x)&&finite(p.pos?.y)&&finite(p.angle)&&Math.abs(p.pos.x)<=W+1&&Math.abs(p.pos.y)<=H+1&&
+        (p.out===undefined||typeof p.out==="boolean")&&(p.outAt===undefined||finite(p.outAt)))||
       !Array.isArray(s.scores)||s.scores.length!==n||!s.scores.every(v=>Number.isInteger(v)&&v>=0&&v<3)||
       !Number.isInteger(s.turn)||s.turn<0||s.turn>=n||!Number.isInteger(s.round)||s.round<1||
       ![10,15].includes(s.capacity)||!Number.isInteger(s.balance)||s.balance<0||s.balance>s.capacity||
@@ -68,8 +69,8 @@
     settings.count=n;campaign=!!s.campaign;activeMission=campaign?s.activeMission:0;
     scores=s.scores.slice();round=s.round;balance=s.balance;capacity=s.capacity;
     shots=Number.isInteger(s.shots)&&s.shots>=0?s.shots:0;selfOuts=Number.isInteger(s.selfOuts)&&s.selfOuts>=0?s.selfOuts:0;
-    pens=s.pens.map((p,i)=>makePen(i,V(p.pos.x,p.pos.y),p.angle));
-    drag=null;settled=0;simTime=0;localSession=true;saveProfile();updateBalance();
+    pens=s.pens.map((p,i)=>({...makePen(i,V(p.pos.x,p.pos.y),p.angle),out:!!p.out,outAt:Number.isFinite(p.outAt)?p.outAt:0}));
+    drag=null;settled=0;simTime=Number.isFinite(s.simTime)?s.simTime:0;localSession=true;saveProfile();updateBalance();
     overlay.hidden=true;menuButton.hidden=false;beginTurn(s.turn);return true;
   }
   function refreshResume(){
@@ -89,6 +90,10 @@
   function skinFor(i){return online?i:(campaign&&i===1)?currentMission().skin:settings.skins[i];}
   function matchWinner(){const i=scores.findIndex(s=>s>=3);return i<0?null:i;}
   function matchCount(){return campaign?2:settings.count;}
+  function nextActiveTurn(from){
+    for(let step=1;step<=pens.length;step++){const i=(from+step)%pens.length;if(!pens[i].out)return i;}
+    return from;
+  }
   function flickLimit(){return campaign&&activeMission===missions.length-1?15:10;}
   function penSprite(skin,color){
     const key=skin+color;if(!images[skin])return null;
@@ -319,10 +324,6 @@
       return;
     }
     if (phase!=="moving") return;
-    const fallen=pens.find(p=>p.out);
-    if(fallen&&simTime-fallen.outAt>=.12){
-      for(const p of pens)if(!p.out){p.vel=V(0,0);p.omega=0;}
-    }
     for (const p of pens) {
       if (p.out) continue;
       p.pos=add(p.pos,mul(p.vel,dt)); p.angle+=p.omega*dt;
@@ -337,14 +338,17 @@
       }
     }
     if (pens.some(p=>p.out)) {
-      if (pens.every(p=>!p.out || simTime-p.outAt>=.55)) resolvePoint();
-      return;
+      const alive=pens.filter(p=>!p.out);
+      if(alive.length<=1){
+        if(pens.every(p=>!p.out || simTime-p.outAt>=.55))resolvePoint();
+        return;
+      }
     }
-    const moving=pens.some(p=>len(p.vel)>.08 || Math.abs(p.omega)>.16);
+    const moving=pens.some(p=>!p.out&&(len(p.vel)>.08 || Math.abs(p.omega)>.16));
     settled=moving?0:settled+dt;
     if (settled>=.35 || phaseTime>=14) {
       for (const p of pens) {p.vel=V(0,0); p.omega=0;}
-      beginTurn((turn+1)%pens.length);
+      beginTurn(nextActiveTurn(turn));
     }
   }
 
@@ -445,7 +449,7 @@
     rounded(20,4,680,80,12,"#1b2d37");
     text((online?"ONLINE":campaign?"CAMPAIGN":"PRACTICE")+" / ROUND "+round,360,16,13,"#70dcc6",750);
     const n=matchCount();
-    for(let i=0;i<n;i++){const x=20+(i+.5)*680/n;text(nameFor(i).slice(0,n>2?10:16),x,40,n>2?18:22,"#f5edda",750);text(String(scores[i]??0)+" / 3",x,65,20,colorFor(i),800);}
+    for(let i=0;i<n;i++){const x=20+(i+.5)*680/n;text(nameFor(i).slice(0,n>2?10:16),x,40,n>2?18:22,"#f5edda",750);const status=pens[i]?.out?"OUT · ":"";text(status+String(scores[i]??0)+" / 3",x,65,n>2?15:20,colorFor(i),800);}
     rounded(20,1198,680,78,12,"#1b2d37");
     text(phase==="moving"?"Pens moving":phase==="point"||phase==="end"?message:nameFor(turn)+"’s turn",360,1220,22,"#f5edda",750);
     text("Drag your pen back and release",360,1250,16,"#a9bdc1");
