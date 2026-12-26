@@ -60,10 +60,12 @@ input[type=color]{width:100%;height:9cqw;background:#293d49;border:1px solid #48
 .gate{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#22302bef;color:#f4f1e4}
 .gateCard{width:80%;padding:5cqw;border:7px solid #6b3a12;border-radius:14px;background:#22302b;box-shadow:0 6px 0 #4a2607}
 .gateCard input{margin:2cqw 0}.gateCard p{font-size:3.4cqw;line-height:1.5;margin:2cqw 0}
-#splash{text-align:center;animation:arrive 1.8s ease both}
+#splash{text-align:center}
 #splash h1{font-size:9cqw}
 @keyframes arrive{0%{opacity:0;transform:scale(.88)}25%,80%{opacity:1;transform:scale(1)}100%{opacity:1}}
-@media(prefers-reduced-motion:reduce){#splash{animation:none}}
+@keyframes logo-reveal{from{clip-path:inset(0 100% 0 0);transform:translateX(-8%);opacity:.3}to{clip-path:inset(0);transform:translateX(0);opacity:1}}
+#splash .brand-heading{animation:logo-reveal 1.25s ease-out both}
+@media(prefers-reduced-motion:reduce){#splash .brand-heading{animation:none}}
 #pointsBadge{position:absolute;top:6.5%;left:36%;width:28%;text-align:center;background:#ffd23f;color:#17324d;border:2px solid #17324d;border-radius:12px;font-size:2.4cqw;font-weight:800;z-index:2;pointer-events:none}
 /* Warm classroom desk and framed chalkboards */
 body{background:repeating-linear-gradient(0deg,#c4691a 0 94px,#8f470f 94px 97px)}
@@ -98,6 +100,10 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 #homeView .brand-heading{width:min(88%,420px);margin:2cqw auto}
 #splash .brand-heading{width:88%;margin:2cqw auto}
 .rail .brand-heading{width:100%;margin:8px 0}
+.lobby-actions{display:flex;gap:1cqw;flex-wrap:wrap}
+.lobby-actions .btn{flex:1;width:auto}
+.lobby-list{padding-left:5cqw;font-size:3.2cqw;line-height:1.6}
+#inviteLink{font-size:2.8cqw}
 @media(max-width:1049px),(max-height:499px){
   #shell{flex-direction:column;gap:0}
   .developer.mobile{display:flex;max-height:10dvh;min-height:0;padding:4px 10px;font-size:11px}
@@ -125,13 +131,34 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 <div class="eyebrow">Last Bench League</div>
 <p class="copy">Reenergize your nostalgia with friends</p>
 <h1 class="brand-heading"><img data-game-logo alt="Desk Duel"><span>Desk Duel</span></h1>
-<p class="copy">From your first desk flick to the final bell. Meet the rivals, clear their challenges, and claim the class title.</p>
-<span class="tag" id="homeProgress">Mission 01 / 06</span>
+<p class="copy">Choose a new game or pick up your saved match.</p>
+<button class="btn primary" id="newGame">Start new game</button>
+<button class="btn" id="resumeGame">Resume game</button>
+<p class="copy" id="saveSummary" role="status"></p>
+<button class="btn" id="customButton">Customize pens</button>
+</div>
+<div id="nameView" hidden>
+<div class="eyebrow">New game</div>
+<form id="nameForm"><h2>Player name</h2>
+<label class="caption" for="playerName">Your name</label>
+<input id="playerName" type="text" maxlength="16" required autocomplete="nickname">
+<button class="btn primary" type="submit">Continue</button>
+<p id="nameError" role="status"></p></form>
+<button class="btn" data-back="home">Back</button>
+</div>
+<div id="modeView" hidden>
+<div class="eyebrow">New game</div><h2>Choose game mode</h2>
+<button class="btn primary" id="quickButton">Single player vs Bot</button>
+<button class="btn" id="onlineButton">Multiplayer</button>
+<button class="btn" id="campaignButton">Campaign</button>
+<button class="btn" data-back="name">Back</button>
+</div>
+<div id="campaignView" hidden>
+<div class="eyebrow">Last Bench League</div><h2>Campaign</h2>
+<span class="tag" id="homeProgress"></span>
 <button class="btn primary" id="continue">Continue campaign</button>
 <button class="btn" id="mapButton">Mission map</button>
-<button class="btn" id="customButton">Customize pens</button>
-<button class="btn" id="quickButton">Practice match</button>
-<button class="btn primary" id="onlineButton">Online multiplayer</button>
+<button class="btn" data-back="mode">Back</button>
 </div>
 <div id="onlineView" hidden>
 <div class="eyebrow">Online multiplayer</div><h2>Room lobby</h2>
@@ -142,14 +169,24 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 <label class="caption" for="roomCode">Room ID</label>
 <input type="text" id="roomCode" maxlength="8" placeholder="8-character code" autocomplete="off">
 <button class="btn" id="joinRoom">Join room</button>
+<label class="caption" for="inviteLink">Invite link</label>
+<input id="inviteLink" type="text" readonly>
+<div class="lobby-actions">
+<button class="btn" id="copyInvite">Copy link</button>
+<button class="btn" id="shareInvite">Share link</button>
+</div>
+<p id="inviteStatus" role="status"></p>
+<ul id="lobbyPlayers" class="lobby-list"></ul>
 <button class="btn primary" id="readyRoom" hidden>Ready</button>
+<button class="btn primary" id="startRoom" hidden disabled>Start match</button>
 <button class="btn" id="leaveRoom" hidden>Leave room</button>
-<button class="btn" data-back="home">Back</button>
+<button class="btn" id="localButton">Local multiplayer</button>
+<button class="btn" data-back="mode">Back</button>
 </div>
 <div id="mapView" hidden>
 <div class="eyebrow">Campaign</div><h2>Mission map</h2>
 <div id="missionList"></div>
-<button class="btn" data-back="home">Back</button>
+<button class="btn" data-back="campaign">Back</button>
 </div>
 <div id="briefView" hidden>
 <div class="eyebrow" id="briefChapter"></div><h2 id="briefTitle"></h2>
@@ -199,7 +236,7 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 <button class="choice" data-level="hard">Hard</button>
 </div>
 <button class="btn primary" id="launchQuick">Start practice</button>
-<button class="btn" data-back="home">Back</button>
+<button class="btn" data-back="mode">Back</button>
 </div>
 <div id="resultView" hidden>
 <div class="eyebrow" id="resultTag"></div><h2 id="resultTitle"></h2>
@@ -216,13 +253,6 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 <p>Reenergize your nostalgia with friends</p>
 <button class="btn primary" id="skipSplash">Continue</button>
 </div>
-<form id="registerForm" class="gateCard" hidden>
-<div class="eyebrow">Player profile</div><h2>Register player</h2>
-<p>Enter your name to join the league.</p>
-<input type="text" id="registerName" maxlength="16" required placeholder="Player name">
-<button class="btn primary" id="joinButton">Join league</button>
-<p id="registerError" role="status"></p>
-</form>
 </div>
 <div id="rewardGate" class="gate" hidden>
 <div class="gateCard">

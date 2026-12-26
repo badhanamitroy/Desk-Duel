@@ -45,14 +45,18 @@ async function handle(req,res){
    }
    const i=r.players.findIndex(p=>p.token===d.token);
    if(i<0)return send(res,403,{error:'Invalid room session'});
+   if(action==='reconnect'){r.touched=Date.now();return replyRoom(res,r,i);}
    if(action==='leave'){transport.publish(r,{type:'closed'});transport.close(r);for(const p of r.players)for(const s of p.streams){s.write('data: '+JSON.stringify({type:'closed'})+'\n\n');s.end();}rooms.delete(r.id);return send(res,200,{ok:true});}
    if(action==='ready'){
      if(r.started)return send(res,409,{error:'Match already started'});
      r.players[i].ready=true;
-     if(r.players.length===r.capacity&&r.players.every(p=>p.ready)){
-       r.engine.start(r.capacity);r.started=true;r.players.forEach(p=>p.ready=false);
-     }
      broadcast(r);return send(res,200,{ok:true});
+   }
+   if(action==='start'){
+     if(i!==0)return send(res,403,{error:'Only the room host can start the match'});
+     if(r.started)return send(res,409,{error:'Match already started'});
+     if(r.players.length!==r.capacity||!r.players.every(p=>p.ready))return send(res,409,{error:'All players must be ready before the host starts'});
+     r.engine.start(r.capacity);r.started=true;r.players.forEach(p=>p.ready=false);broadcast(r);return send(res,200,{ok:true});
    }
    if(action==='rematch'){
      if(r.engine.state().phase!=='end')return send(res,409,{error:'Match has not ended'});

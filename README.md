@@ -4,6 +4,8 @@ A browser-based pen-flicking game with campaign, CPU practice, local multiplayer
 
 The first player to score 3 points wins. Practice and regular campaign matches start with 10 flicks. The final campaign mission starts with 15. Local human players share a flick balance, while online players each have their own balance. Bots do not consume the human balance.
 
+The opening screen offers **Start new game** and **Resume game**. New games ask for a player name, then let you choose CPU practice, online multiplayer, or campaign. A local match is saved in the browser after each turn, so Resume returns to the last settled board position. Starting a new match asks before replacing that save.
+
 The playing table uses a 9:16 width-to-height ratio and fits within 90% of the viewport.
 
 ## Run locally
@@ -19,11 +21,11 @@ Open http://localhost:10000. On Windows, double-click Start_DeskDuel.bat to star
 
 ## Online rooms
 
-Choose Online multiplayer, select a capacity of 2–4, then Create room. Share the eight-character Room ID with friends who have opened the same hosted URL. They select Join room and enter the ID. Everyone presses Ready after joining to start the match. Players can request a rematch after the match. Leaving closes the room for everyone.
+Choose Online multiplayer and create a room for 2–4 players. Share the room link or its eight-character ID with friends. After joining, every player presses Ready, then the host selects Start match. Players can request a rematch after the match. Leaving closes the room for everyone.
 
 For CPU or local play, open Practice match and choose the mode and number of players before starting.
 
-The server owns turns, physics and scores. Clients receive state over WebSocket and submit shot commands over HTTP. Server-sent events provide a fallback if WebSocket is unavailable. Room tokens authorize commands. Rooms are held in memory and expire after 30 minutes without room activity. A server restart clears rooms.
+The server owns turns, physics and scores. Clients receive state over WebSocket and submit shot commands over HTTP. Server-sent events provide a fallback if WebSocket is unavailable. Room tokens authorize commands. Resume can reconnect to an online room while it remains active on the same browser. Rooms are held in memory and expire after 30 minutes without room activity. A server restart clears rooms, so online sessions cannot resume after a restart.
 
 ## Deploy to Render
 

@@ -24,6 +24,7 @@ const {server,rooms}=require('../online-server.cjs');
   socket.on('error',()=>{});
   assert.equal((await post('ready',{room:a.room,token:a.token}))[0],200);
   assert.equal((await post('ready',{room:a.room,token:b.token}))[0],200);
+  assert.equal((await post('start',{room:a.room,token:a.token}))[0],200);
   const shot={room:a.room,token:b.token,x:0,y:-1,power:5,cx:0,cy:-2.8};
   assert.equal((await post('shot',shot))[0],409);
   Object.assign(shot,{token:a.token,cx:0,cy:2.8});
@@ -43,6 +44,7 @@ const {server,rooms}=require('../online-server.cjs');
   }
   assert.equal((await post('join',{room:four.room,name:'Five'}))[0],409);
   for(const seat of seats)assert.equal((await post('ready',{room:four.room,token:seat.token}))[0],200);
+  assert.equal((await post('start',{room:four.room,token:four.token}))[0],200);
   assert.equal(rooms.get(four.room).engine.state().pens.length,4);
   assert.equal(rooms.get(four.room).engine.state().scores.length,4);
   await post('leave',{room:four.room,token:four.token});
