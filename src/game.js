@@ -66,7 +66,7 @@
     profile.skins=s.profile.skins.map((v,i)=>Number.isInteger(v)&&v>=0&&v<7?v:d.skins[i]);
     settings.skins=profile.skins.slice();settings.local=!!s.settings.local;
     settings.level=["easy","medium","hard"].includes(s.settings.level)?s.settings.level:"medium";
-    settings.count=n;campaign=!!s.campaign;activeMission=campaign?s.activeMission:0;
+    settings.count=n;setBoardLayout(n);campaign=!!s.campaign;activeMission=campaign?s.activeMission:0;
     scores=s.scores.slice();round=s.round;balance=s.balance;capacity=s.capacity;
     shots=Number.isInteger(s.shots)&&s.shots>=0?s.shots:0;selfOuts=Number.isInteger(s.selfOuts)&&s.selfOuts>=0?s.selfOuts:0;
     pens=s.pens.map((p,i)=>({...makePen(i,V(p.pos.x,p.pos.y),p.angle),out:!!p.out,outAt:Number.isFinite(p.outAt)?p.outAt:0}));
@@ -90,6 +90,7 @@
   function skinFor(i){return online?i:(campaign&&i===1)?currentMission().skin:settings.skins[i];}
   function matchWinner(){const i=scores.findIndex(s=>s>=3);return i<0?null:i;}
   function matchCount(){return campaign?2:settings.count;}
+  function setBoardLayout(count){const stage=$("stage");if(stage?.classList)stage.classList.toggle("wide-board",count>=3);}
   function nextActiveTurn(from){
     for(let step=1;step<=pens.length;step++){const i=(from+step)%pens.length;if(!pens[i].out)return i;}
     return from;
@@ -170,7 +171,7 @@
   function showMenu(){
     if(online)disconnectRoom(false);
     localSession=false;
-    $("pointsBadge").hidden=true;closeReward();campaign=false;settings.count=2;scores=[0,0];round=1;selectedMission=Math.min(profile.progress,missions.length-1);placeRound();showView("home");
+    $("pointsBadge").hidden=true;closeReward();campaign=false;settings.count=2;setBoardLayout(2);scores=[0,0];round=1;selectedMission=Math.min(profile.progress,missions.length-1);placeRound();showView("home");
   }
   function showBrief(i){
     if(i<0||i>profile.progress||i>=missions.length)return;
@@ -183,7 +184,7 @@
   function finishMatch(won,reason){
     if(localSession){clearSave();localSession=false;}
     resultWon=won;if(campaign&&won){profile.progress=Math.max(profile.progress,activeMission+1);saveProfile();}
-    $("resultTag").textContent=campaign?"Campaign":"Practice match";
+    $("resultTag").textContent=campaign?"Campaign":"Start Fight";
     $("resultTitle").textContent=campaign?(won?"Match complete":"Match finished"):nameFor(matchWinner()??0)+" wins";
     $("resultStory").textContent=campaign&&won?currentMission().win:reason;
     $("resultScore").textContent=scores.map((s,i)=>nameFor(i)+" "+s).join(" · ");
@@ -191,7 +192,7 @@
     showView("result");
   }
   function startMatch(){
-    localSession=!online;capacity=flickLimit();balance=capacity;updateBalance();scores=Array(matchCount()).fill(0);round=1;shots=0;selfOuts=0;placeRound();overlay.hidden=true;menuButton.hidden=false;beginTurn(0);
+    localSession=!online;setBoardLayout(matchCount());capacity=flickLimit();balance=capacity;updateBalance();scores=Array(matchCount()).fill(0);round=1;shots=0;selfOuts=0;placeRound();overlay.hidden=true;menuButton.hidden=false;beginTurn(0);
   }
   function updateBalance(){
     $("pointsBadge").hidden=false;$("pointsBadge").textContent="Flicks: "+balance+" / "+capacity;
@@ -447,7 +448,7 @@
 
   function drawHud(){
     rounded(20,4,680,80,12,"#1b2d37");
-    text((online?"ONLINE":campaign?"CAMPAIGN":"PRACTICE")+" / ROUND "+round,360,16,13,"#70dcc6",750);
+    text((online?"ONLINE":campaign?"CAMPAIGN":"FIGHT")+" / ROUND "+round,360,16,13,"#70dcc6",750);
     const n=matchCount();
     for(let i=0;i<n;i++){const x=20+(i+.5)*680/n;text(nameFor(i).slice(0,n>2?10:16),x,40,n>2?18:22,"#f5edda",750);const status=pens[i]?.out?"OUT · ":"";text(status+String(scores[i]??0)+" / 3",x,65,n>2?15:20,colorFor(i),800);}
     rounded(20,1198,680,78,12,"#1b2d37");
@@ -581,7 +582,7 @@
         $("readyRoom").disabled=!!data.ready?.[online.seat];
         $("startRoom").hidden=online.seat!==0;$("startRoom").disabled=data.players.length!==data.capacity||!data.ready?.every(Boolean);return;
       }
-      online.players=data.players;settings.count=data.players.length;capacity=data.capacityPoints||10;const st=data.state,previous=phase;
+      online.players=data.players;settings.count=data.players.length;setBoardLayout(settings.count);capacity=data.capacityPoints||10;const st=data.state,previous=phase;
       pens=st.pens;scores=st.scores;turn=st.turn;round=st.round;message=st.message;simTime=st.simTime;
       campaign=false;settings.local=true;phase=st.phase;drag=null;
       balance=data.points?.[online.seat]??10;updateBalance();

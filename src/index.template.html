@@ -87,6 +87,7 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 #menuButton{background:#fff8e8;color:#17324d;border:2px solid #17324d;box-shadow:0 2px 0 #6b3a12}
 #shell{gap:clamp(12px,2vw,32px)}
 #stage{width:min(50.625vh,90vw);width:min(50.625dvh,90vw);height:auto;aspect-ratio:9/16;max-height:90vh;max-height:90dvh}
+#stage.wide-board{width:min(60vh,96vw);width:min(60dvh,96vw);height:min(90vh,144vw);height:min(90dvh,144vw);max-width:96vw;aspect-ratio:2/3}
 .developer{color:#f4f1e4;display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.35}
 .developer .portrait{width:44px;height:44px;flex:none;border-radius:50%;background:#ffd23f;color:#17324d;display:grid;place-items:center;font-weight:800;overflow:hidden}
 .developer img{width:100%;height:100%;object-fit:cover}
@@ -216,7 +217,7 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 <button class="btn" data-back="home">Back</button>
 </div>
 <div id="quickView" hidden>
-<div class="eyebrow">Free play</div><h2>Practice match</h2>
+<div class="eyebrow">Free play</div><h2>Start Fight</h2>
 <p class="copy">First to 3 points wins. Each round continues until one pen remains, and that player scores. Each match starts with 10 flicks.</p>
 <div class="row">
 <button class="choice active" data-mode="cpu">Vs CPU</button>
@@ -235,7 +236,7 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 <button class="choice active" data-level="medium">Medium</button>
 <button class="choice" data-level="hard">Hard</button>
 </div>
-<button class="btn primary" id="launchQuick">Start practice</button>
+<button class="btn primary" id="launchQuick">Start Fight</button>
 <button class="btn" data-back="mode">Back</button>
 </div>
 <div id="resultView" hidden>
