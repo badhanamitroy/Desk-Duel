@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111c24">
 <title>Desk Duel — Last Bench League</title>
+<link rel="shortcut icon" href="/favicon.ico">
+<link rel="icon" type="image/png" sizes="64x64" href="__DESK_FAVICON__">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 
 <style>
 *{box-sizing:border-box}
@@ -89,6 +92,12 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 .developer.desktop{margin-top:22px;padding-top:14px;border-top:1px solid #b9864d}
 .rail{max-height:90vh;max-height:90dvh;overflow:auto}
 .developer.mobile{display:none}
+.brand-heading img{display:block;width:100%;height:auto;object-fit:contain;margin:auto}
+.brand-heading img:not([src]){display:none}
+.brand-heading.brand-ready>span{display:none}
+#homeView .brand-heading{width:min(88%,420px);margin:2cqw auto}
+#splash .brand-heading{width:88%;margin:2cqw auto}
+.rail .brand-heading{width:100%;margin:8px 0}
 @media(max-width:1049px),(max-height:499px){
   #shell{flex-direction:column;gap:0}
   .developer.mobile{display:flex;max-height:10dvh;min-height:0;padding:4px 10px;font-size:11px}
@@ -99,7 +108,7 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 <body>
 <div id="shell">
 <aside class="rail" aria-label="Campaign progress">
-<div class="kicker">Classroom games</div><h2>Desk Duel</h2>
+<div class="kicker">Classroom games</div><h2 class="brand-heading"><img data-game-logo alt="Desk Duel"><span>Desk Duel</span></h2>
 <p>Last Bench League</p><div class="rule"></div>
 <div class="kicker">Campaign progress</div>
 <p id="railProgress">0 / 6 missions</p><div class="track"><i id="railBar" style="width:0%"></i></div>
@@ -115,7 +124,7 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 <div id="homeView">
 <div class="eyebrow">The Classroom Game · Last Bench League</div>
 <p class="copy">Reenergize your nostalgia with friends</p>
-<h1>Desk Duel</h1>
+<h1 class="brand-heading"><img data-game-logo alt="Desk Duel"><span>Desk Duel</span></h1>
 <p class="copy">From your first desk flick to the final bell. Meet the rivals, clear their challenges, and claim the class title.</p>
 <span class="tag" id="homeProgress">Mission 01 / 06</span>
 <button class="btn primary" id="continue">Continue campaign</button>
@@ -203,7 +212,7 @@ h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
 </div>
 <div id="gate" class="gate">
 <div id="splash" class="gateCard">
-<div class="eyebrow">Desk Duel</div><h1>The Classroom Game</h1>
+<div class="eyebrow">The Classroom Game</div><h1 class="brand-heading"><img data-game-logo alt="Desk Duel"><span>Desk Duel</span></h1>
 <p>Reenergize your nostalgia with friends</p>
 <button class="btn primary" id="skipSplash">Continue</button>
 </div>

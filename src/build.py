@@ -23,6 +23,9 @@ def data_uri(path):
 
 assets = {
     "wood": data_uri(WOOD),
+    "logo": "data:image/webp;base64," + base64.b64encode(
+        (HERE / "assets/desk_duel_logo_web.webp").read_bytes()
+    ).decode("ascii"),
     "rooms": {
         key: "data:image/jpeg;base64," + base64.b64encode(
             (HERE / "backgrounds" / (key + ".jpg")).read_bytes()
@@ -31,7 +34,11 @@ assets = {
     "pens": [{"name": name, "src": data_uri(HERE / "sprites" / (file + ".png"))}
              for name, file in PENS],
 }
+developer = HERE / "assets/Badhan Roy.png"
+if developer.exists():
+    assets["developerPhoto"] = data_uri(developer)
 html = (HERE / "index.template.html").read_text(encoding="utf-8")
+html = html.replace("__DESK_FAVICON__", data_uri(HERE / "assets/desk_duel_favicon.png"))
 html = html.replace("/*__ASSETS__*/", "window.DESK_ASSETS=" + json.dumps(assets) + ";")
 html = html.replace("/*__CAMPAIGN__*/", (HERE / "campaign.js").read_text(encoding="utf-8"))
 html = html.replace("/*__GAME__*/", (HERE / "game.js").read_text(encoding="utf-8"))

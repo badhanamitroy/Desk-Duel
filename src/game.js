@@ -523,6 +523,10 @@
     try{
       try{guestReady=localStorage.getItem("deskDuelGuestReady")==="yes";}catch(_){}
       const assets=window.DESK_ASSETS;wood=await loadImage(assets.wood);
+      if(assets.logo)document.querySelectorAll("[data-game-logo]").forEach(img=>{
+        img.addEventListener("load",()=>img.closest(".brand-heading").classList.add("brand-ready"),{once:true});
+        img.src=assets.logo;
+      });
       if(assets.developerPhoto)document.querySelectorAll("[data-developer-photo]").forEach(slot=>{
         const img=document.createElement("img");img.src=assets.developerPhoto;img.alt="Badhan Roy";slot.replaceChildren(img);
       });

@@ -6,6 +6,11 @@ const {server,rooms}=require('../online-server.cjs');
  const base='http://127.0.0.1:'+server.address().port;
  const post=async(action,data)=>{const r=await fetch(base+'/api/room/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});return [r.status,await r.json()];};
  try{
+  const icon=await fetch(base+'/favicon.ico');assert.equal(icon.status,200);
+  assert.match(icon.headers.get('content-type'),/image\/x-icon/);
+  const touch=await fetch(base+'/apple-touch-icon.png');assert.equal(touch.status,200);
+  const page=await (await fetch(base+'/')).text();
+  assert.match(page,/rel="icon" type="image\/png"/);assert.ok(page.includes('data-game-logo'));
   let [s,a]=await post('create',{name:'Alpha'});assert.equal(s,200);
   let [t,b]=await post('join',{room:a.room,name:'Beta'});assert.equal(t,200);assert.equal(b.seat,1);
   assert.equal((await post('join',{room:a.room,name:'Third'}))[0],409);

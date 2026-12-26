@@ -80,6 +80,11 @@ async function handle(req,res){
    }
    return send(res,404,{error:'Unknown action'});
  }
+ const icons={'/favicon.ico':['favicon.ico','image/x-icon'],'/apple-touch-icon.png':['apple-touch-icon.png','image/png']};
+ if(req.method==='GET'&&Object.hasOwn(icons,url.pathname)){
+   const [file,type]=icons[url.pathname];res.writeHead(200,{'Content-Type':type,'Cache-Control':'public, max-age=86400'});
+   return res.end(fs.readFileSync(path.join(root,'src','assets',file)));
+ }
  if(req.method==='GET'&&(url.pathname==='/'||url.pathname==='/DeskDuel.html')){
    const html=fs.readFileSync(path.join(root,'DeskDuel.html'),'utf8');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html);return;
  }
