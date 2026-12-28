@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "notes": "Bot profiles interpolate between the former Easy and Hard endpoints. Strength order follows the user-supplied blueprint; gameplay multipliers remain neutral until magnitudes are specified.",
+  "strengthOrder": ["common", "glossy", "econo", "iron", "steel", "black-pen-thor", "mecha"],
+  "levels": [
+    {"index":0,"id":"english","classroomId":"english","title":"The First Flick","venue":"Window desk","rival":"Nila","botPen":2,"ai":{"error":21,"think":1.15,"power":[5.2,7.4]}},
+    {"index":1,"id":"geography","classroomId":"geography","title":"Backbench Rival","venue":"Last bench","rival":"Rafi","botPen":4,"ai":{"error":17.44,"think":1.024,"power":[5.56,7.76]}},
+    {"index":2,"id":"art","classroomId":"art","title":"The Eraser Gate","venue":"Art room","rival":"Mira","botPen":1,"ai":{"error":13.88,"think":0.898,"power":[5.92,8.12]}},
+    {"index":3,"id":"maths","classroomId":"maths","title":"Lab Detour","venue":"Physics lab","rival":"Samir","botPen":5,"ai":{"error":10.32,"think":0.772,"power":[6.28,8.48]}},
+    {"index":4,"id":"biology","classroomId":"biology","title":"Final Bell","venue":"Exam hall","rival":"Tara","botPen":3,"ai":{"error":6.76,"think":0.646,"power":[6.64,8.84]}},
+    {"index":5,"id":"physics","classroomId":"physics","title":"Champion's Desk","venue":"League final","rival":"Arman","botPen":6,"ai":{"error":3.2,"think":0.52,"power":[7,9.2]}}
+  ]
+}

@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "notes": "Ordinal strength ranks follow the user-supplied blueprint. Numeric physics multipliers remain neutral until their magnitudes are specified.",
+  "pens": [
+    {
+      "index": 0,
+      "id": "common",
+      "name": "The Common Pen",
+      "modelFile": "assets/3D pens/The Common Pen.glb",
+      "spriteFile": "sprites/The_Common_Pen.png",
+      "modelBounds": [
+        0.2611,
+        1.9599,
+        0.187
+      ],
+      "aspectRatio": 10.48,
+      "spriteVisibleWidth": 86,
+      "attributes": {
+        "power": 1,
+        "mass": 1,
+        "grip": 1,
+        "hitbox": 1
+      },
+      "unlock": {
+        "type": "starter"
+      },
+      "strengthRank": 1
+    },
+    {
+      "index": 1,
+      "id": "iron",
+      "name": "Iron Pen",
+      "modelFile": "assets/3D pens/Iron Pen.glb",
+      "spriteFile": "sprites/Iron_Pen.png",
+      "modelBounds": [
+        0.1951,
+        1.9612,
+        0.1492
+      ],
+      "aspectRatio": 13.15,
+      "spriteVisibleWidth": 64,
+      "attributes": {
+        "power": 1,
+        "mass": 1,
+        "grip": 1,
+        "hitbox": 1
+      },
+      "unlock": {
+        "type": "campaign-win",
+        "mission": 3
+      },
+      "strengthRank": 4
+    },
+    {
+      "index": 2,
+      "id": "glossy",
+      "name": "All Time Glossy",
+      "modelFile": "assets/3D pens/All Time Glossy.glb",
+      "spriteFile": "sprites/All_Time_Glossy.png",
+      "modelBounds": [
+        0.2102,
+        1.9611,
+        0.1636
+      ],
+      "aspectRatio": 11.99,
+      "spriteVisibleWidth": 70,
+      "attributes": {
+        "power": 1,
+        "mass": 1,
+        "grip": 1,
+        "hitbox": 1
+      },
+      "unlock": {
+        "type": "campaign-win",
+        "mission": 1
+      },
+      "strengthRank": 2
+    },
+    {
+      "index": 3,
+      "id": "black-pen-thor",
+      "name": "Black Pen-Thor",
+      "modelFile": "assets/3D pens/Black Pen-Thor.glb",
+      "spriteFile": "sprites/Black_Pen-Thor.png",
+      "modelBounds": [
+        0.1961,
+        1.9604,
+        0.1935
+      ],
+      "aspectRatio": 10.13,
+      "spriteVisibleWidth": 66,
+      "attributes": {
+        "power": 1,
+        "mass": 1,
+        "grip": 1,
+        "hitbox": 1
+      },
+      "unlock": {
+        "type": "campaign-win",
+        "mission": 5
+      },
+      "strengthRank": 6
+    },
+    {
+      "index": 4,
+      "id": "econo",
+      "name": "Econo Pen-Point",
+      "modelFile": "assets/3D pens/Econo Pen-Point.glb",
+      "spriteFile": "sprites/Econo_Pen-Point.png",
+      "modelBounds": [
+        0.1918,
+        1.9595,
+        0.2233
+      ],
+      "aspectRatio": 10.22,
+      "spriteVisibleWidth": 64,
+      "attributes": {
+        "power": 1,
+        "mass": 1,
+        "grip": 1,
+        "hitbox": 1
+      },
+      "unlock": {
+        "type": "campaign-win",
+        "mission": 2
+      },
+      "strengthRank": 3
+    },
+    {
+      "index": 5,
+      "id": "steel",
+      "name": "Pen of Steel",
+      "modelFile": "assets/3D pens/Pen of Steel.glb",
+      "spriteFile": "sprites/Pen_of_Steel.png",
+      "modelBounds": [
+        0.1591,
+        1.9606,
+        0.1279
+      ],
+      "aspectRatio": 15.33,
+      "spriteVisibleWidth": 52,
+      "attributes": {
+        "power": 1,
+        "mass": 1,
+        "grip": 1,
+        "hitbox": 1
+      },
+      "unlock": {
+        "type": "campaign-win",
+        "mission": 4
+      },
+      "strengthRank": 5
+    },
+    {
+      "index": 6,
+      "id": "mecha",
+      "name": "Good Luck Mecha",
+      "modelFile": "assets/3D pens/good luck Mecha.glb",
+      "spriteFile": "sprites/good_luck_Mecha.png",
+      "modelBounds": [
+        1.9588,
+        0.2012,
+        0.2058
+      ],
+      "aspectRatio": 9.74,
+      "spriteVisibleWidth": 68,
+      "attributes": {
+        "power": 1,
+        "mass": 1,
+        "grip": 1,
+        "hitbox": 1
+      },
+      "unlock": {
+        "type": "campaign-win",
+        "mission": 6
+      },
+      "strengthRank": 7
+    }
+  ]
+}

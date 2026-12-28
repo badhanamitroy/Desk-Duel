@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: desk-duel-2-foundation
+    runtime: node
+    plan: free
+    rootDir: Desk Duel 2.0
+    autoDeployTrigger: commit
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24.22.1"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: desk-duel-postgres
+          property: connectionString
+
+databases:
+  - name: desk-duel-postgres
+    plan: free
+    databaseName: desk_duel
+    user: desk_duel

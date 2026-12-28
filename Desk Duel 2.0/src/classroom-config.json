@@ -1,0 +1,24 @@
+{
+  "transform": {
+    "centerX": 640,
+    "centerY": 514,
+    "scaleX": 100,
+    "scaleY": 50
+  },
+  "table": {
+    "file": "backgrounds/Table.png",
+    "x": 0,
+    "y": 320,
+    "width": 1280,
+    "height": 427,
+    "surface": [[0.09296875,0.14051522],[0.90703125,0.14051522],[1,0.86],[0,0.86]]
+  },
+  "levels": [
+    {"id":"english","title":"English Classroom","file":"backgrounds/English Classroom.png"},
+    {"id":"geography","title":"Geography Classroom","file":"backgrounds/Geography Classroom.png"},
+    {"id":"art","title":"Art Classroom","file":"backgrounds/Art Class.png"},
+    {"id":"maths","title":"Math Classroom","file":"backgrounds/Maths Classroom.png"},
+    {"id":"biology","title":"Biology Labroom","file":"backgrounds/Biology Labroom.png"},
+    {"id":"physics","title":"Physics Labroom","file":"backgrounds/Physics Labroom.png"}
+  ]
+}

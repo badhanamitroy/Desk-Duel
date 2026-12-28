@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111c24">
+<title>Desk Duel — Last Bench League</title>
+<link rel="shortcut icon" href="/favicon.ico">
+<link rel="icon" type="image/png" sizes="64x64" href="__DESK_FAVICON__">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d151c;color:#f5edda;font-family:system-ui,Segoe UI,sans-serif}
+body{background:radial-gradient(ellipse at 50% 40%,#293e48,#0d151c 70%)}
+#shell{display:flex;align-items:center;justify-content:center;gap:clamp(18px,3vw,60px);height:100%;height:100dvh;width:100%}
+#stage{position:relative;flex:none;width:min(100vw,56.25vh);width:min(100vw,56.25dvh);height:min(100vh,177.7778vw);height:min(100dvh,177.7778vw);overflow:hidden;container-type:inline-size;background:#101a22;box-shadow:0 0 65px #0008}
+canvas#game{display:block;width:100%;height:100%;touch-action:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+button:disabled{cursor:default;opacity:.48}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f4db9a;outline-offset:2px}
+[hidden]{display:none!important}
+#menuButton{position:absolute;bottom:2.1%;left:34%;width:32%;height:4.5%;border-radius:1.3cqw;background:#263744;color:#f5edda;font-size:2.7cqw;font-weight:700}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0a131b77}
+#card{width:88%;max-height:88%;overflow:auto;padding:4.5cqw;background:linear-gradient(145deg,#223944,#101b24);border:1px solid #58717a;border-radius:3cqw;box-shadow:0 2cqw 5cqw #0007;scrollbar-width:thin}
+.eyebrow{font-size:2.6cqw;letter-spacing:.3cqw;text-transform:uppercase;font-weight:800;color:#73ddc5;margin:0 0 1.5cqw}
+h1,h2,h3,p{margin:0}
+h1{font-size:7.4cqw;line-height:1.08;letter-spacing:-.3cqw}
+h2{font-size:5.5cqw;line-height:1.15}
+.copy{color:#bac9ca;font-size:3.3cqw;line-height:1.5;margin:2cqw 0}
+.row{display:flex;gap:1.5cqw;margin:1.8cqw 0}
+.row>*{flex:1;min-width:0}
+.btn,.choice,select,input[type=text]{border-radius:1.5cqw;border:1px solid #48616b;background:#293d49;padding:2.3cqw 2cqw;font-size:3.2cqw}
+.btn{width:100%;margin-top:1.5cqw;font-weight:700;text-align:center}
+.primary,.choice.active{background:#70dcc6;color:#102329;border-color:#70dcc6;font-weight:800}
+.primary{font-size:3.8cqw;padding:2.8cqw}
+.caption{display:block;margin:2.5cqw 0 1cqw;font-size:2.8cqw;color:#a5b9bd;font-weight:700}
+select,input[type=text]{width:100%;min-width:0}
+input[type=color]{width:100%;height:9cqw;background:#293d49;border:1px solid #48616b;border-radius:1.4cqw;padding:1cqw;cursor:pointer}
+.quote{margin:2cqw 0;padding:2.5cqw;border-left:.6cqw solid #70dcc6;background:#142630;color:#f5edda;font-size:3.3cqw;line-height:1.45}
+.tag{display:inline-block;border-radius:10cqw;background:#29404a;color:#9fe7d9;font-size:2.7cqw;padding:1cqw 2cqw;font-weight:700}
+.mission{display:flex;align-items:center;gap:2cqw;width:100%;text-align:left;margin:1.5cqw 0;padding:2cqw;background:#263b46;border:1px solid #435a64;border-radius:1.6cqw;color:#f5edda}
+.mission:disabled{opacity:.58}
+.num{font-size:3.5cqw;color:#70dcc6;font-weight:800}
+.mission strong{display:block;font-size:3.4cqw}
+.mission small{display:block;color:#aabec1;font-size:2.6cqw}
+#preview{width:100%;height:auto;margin:1.5cqw 0;background:#142630;border-radius:1.5cqw}
+.rail{display:none;width:clamp(210px,22vw,335px);flex:none;color:#b7c7c9}
+.rail .kicker{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#70dcc6;font-weight:800}
+.rail h2{font-size:clamp(24px,2.6vw,42px);color:#f5edda;letter-spacing:-1.5px;margin:8px 0 12px}
+.rail p{font-size:15px;line-height:1.55;margin:10px 0}
+.rail .rule{height:1px;background:#49606a;margin:20px 0}
+.rail .track{height:8px;background:#354952;border-radius:10px;overflow:hidden}
+.rail .track i{display:block;height:100%;background:#70dcc6;border-radius:10px}
+.rail .step{padding:9px 0;border-bottom:1px solid #344953;font-size:14px}
+.rail .current{color:#70dcc6;font-weight:750}
+@media(min-width:1050px) and (min-height:500px){.rail{display:block}}
+#stage{width:min(100vw,68.75vh);width:min(100vw,68.75dvh);height:min(100vh,145.4545vw);height:min(100dvh,145.4545vw)}
+.gate{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#22302bef;color:#f4f1e4}
+.gateCard{width:80%;padding:5cqw;border:7px solid #6b3a12;border-radius:14px;background:#22302b;box-shadow:0 6px 0 #4a2607}
+.gateCard input{margin:2cqw 0}.gateCard p{font-size:3.4cqw;line-height:1.5;margin:2cqw 0}
+#splash{text-align:center}
+#splash h1{font-size:9cqw}
+@keyframes arrive{0%{opacity:0;transform:scale(.88)}25%,80%{opacity:1;transform:scale(1)}100%{opacity:1}}
+@keyframes logo-reveal{from{clip-path:inset(0 100% 0 0);transform:translateX(-8%);opacity:.3}to{clip-path:inset(0);transform:translateX(0);opacity:1}}
+#splash .brand-heading{animation:logo-reveal 1.25s ease-out both}
+@media(prefers-reduced-motion:reduce){#splash .brand-heading{animation:none}}
+#pointsBadge{position:absolute;top:6.5%;left:36%;width:28%;text-align:center;background:#ffd23f;color:#17324d;border:2px solid #17324d;border-radius:12px;font-size:2.4cqw;font-weight:800;z-index:2;pointer-events:none}
+/* Warm classroom desk and framed chalkboards */
+body{background:repeating-linear-gradient(0deg,#c4691a 0 94px,#8f470f 94px 97px)}
+body.room-active{background-image:linear-gradient(#17231d42,#17231d55),var(--room-image);background-size:cover;background-position:center;background-attachment:fixed}
+#stage{background:#c4691a;box-shadow:0 0 40px #542b1266}
+#overlay{background:#43230e55}
+#card,.rail{background:linear-gradient(145deg,#293b32,#22302b);color:#f4f1e4;border:clamp(4px,1.3cqw,9px) solid #6b3a12;border-radius:14px;box-shadow:0 6px 0 #4a2607,0 12px 24px #43230e66}
+h1,h2,.rail h2{font-family:"Segoe Print","Comic Sans MS",cursive;color:#ffe27a}
+.eyebrow,.caption,.rail .kicker,.rail .current{color:#ffe27a}
+.copy,.rail p{color:#f4f1e4}
+.btn,.choice,select,input[type=text],.mission{background:#fff8e8;color:#17324d;border:2px solid #17324d}
+.primary,.choice.active{background:#ffd23f;color:#17324d;border-color:#17324d}
+.quote{background:#192620;border-color:#ffd23f}
+.tag{background:#344c3e;color:#ffe27a}
+.num,.mission small{color:#1f7a4d}
+.rail{border-width:8px}
+.rail h2{color:#ffe27a}
+.rail .track i{background:#ffd23f}
+#menuButton{background:#fff8e8;color:#17324d;border:2px solid #17324d;box-shadow:0 2px 0 #6b3a12}
+#shell{gap:clamp(12px,2vw,32px)}
+#stage{width:min(50.625vh,90vw);width:min(50.625dvh,90vw);height:auto;aspect-ratio:9/16;max-height:90vh;max-height:90dvh}
+#stage.wide-board{width:min(60vh,96vw);width:min(60dvh,96vw);height:min(90vh,144vw);height:min(90dvh,144vw);max-width:96vw;aspect-ratio:2/3}
+.developer{color:#f4f1e4;display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.35}
+.developer .portrait{width:44px;height:44px;flex:none;border-radius:50%;background:#ffd23f;color:#17324d;display:grid;place-items:center;font-weight:800;overflow:hidden}
+.developer img{width:100%;height:100%;object-fit:cover}
+.developer a{color:#ffe27a}
+.developer.desktop{margin-top:22px;padding-top:14px;border-top:1px solid #b9864d}
+.rail{max-height:90vh;max-height:90dvh;overflow:auto}
+.developer.mobile{display:none}
+.brand-heading img{display:block;width:100%;height:auto;object-fit:contain;margin:auto}
+.brand-heading img:not([src]){display:none}
+.brand-heading.brand-ready>span{display:none}
+#homeView .brand-heading{width:min(88%,420px);margin:2cqw auto}
+#splash .brand-heading{width:88%;margin:2cqw auto}
+.rail .brand-heading{width:78%;margin:8px auto 12px}
+.lobby-actions{display:flex;gap:1cqw;flex-wrap:wrap}
+.lobby-actions .btn{flex:1;width:auto}
+.lobby-list{padding-left:5cqw;font-size:3.2cqw;line-height:1.6}
+#inviteLink{font-size:2.8cqw}
+@media(max-width:1049px),(max-height:499px){
+  #shell{flex-direction:column;gap:0}
+  .developer.mobile{display:flex;max-height:10dvh;min-height:0;padding:4px 10px;font-size:11px}
+  .developer.mobile .portrait{width:min(36px,8dvh);height:min(36px,8dvh)}
+}
+.eyebrow{color:#ffe27a}
+#overlay{background:radial-gradient(ellipse at center,#321d0dcc,#130d0dbb 75%)}
+#card{width:min(91%,680px);padding:clamp(16px,4.2cqw,34px);background:linear-gradient(155deg,#173329f5,#101c1af5 62%,#292011f5);border:1px solid #d9aa3e;border-radius:clamp(14px,3cqw,24px);box-shadow:0 0 0 1px #fff2 inset,0 18px 55px #100904b8,0 0 36px #ffd23f22}
+#homeView .brand-heading{width:min(76%,390px);margin:1cqw auto 1.5cqw;filter:drop-shadow(0 8px 12px #0008)}
+#homeView .eyebrow{text-align:center;color:#9de8d8;letter-spacing:.24em}
+#homeView .copy{text-align:center}
+#homeView .copy:first-of-type{font-weight:700;color:#ffe27a}
+.btn,.choice,.mission{transition:transform .14s ease,box-shadow .14s ease,filter .14s ease}
+.btn:hover,.choice:hover,.mission:hover{transform:translateY(-2px);filter:brightness(1.04);box-shadow:0 5px 0 #6b3a12}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:2cqw;margin:3cqw 0}
+.mode-tile{display:flex;min-height:23cqw;flex-direction:column;align-items:flex-start;justify-content:center;gap:.8cqw;padding:3cqw;text-align:left;border:1px solid #67806f;border-radius:2.2cqw;background:linear-gradient(145deg,#263f35,#15251f);color:#f4f1e4;box-shadow:0 5px 0 #101b15}
+.mode-tile:active{transform:translateY(2px);box-shadow:0 2px 0 #101b15}
+.mode-tile strong{font-size:3.5cqw;color:#ffe27a}
+.mode-tile small{font-size:2.5cqw;line-height:1.35;color:#d4dfd2}
+.mode-icon{display:grid;place-items:center;width:8cqw;height:8cqw;border-radius:2cqw;background:#ffd23f;color:#17324d;font-size:4.4cqw;font-weight:900}
+.home-panels{display:grid;grid-template-columns:1fr 1fr;gap:1.5cqw;margin:2.5cqw 0}
+.home-panel{min-width:0;padding:2.4cqw;border:1px solid #5c725f;border-radius:1.8cqw;background:#111e19aa}
+.home-panel b{display:block;margin-bottom:.8cqw;color:#ffe27a;font-size:2.6cqw;letter-spacing:.08em;text-transform:uppercase}
+.home-panel span{font-size:2.8cqw;line-height:1.4;color:#e7eee2}
+.session-row{display:grid;grid-template-columns:1fr 1fr;gap:1.5cqw;margin:1.5cqw 0}
+.session-choice{padding:2.2cqw 1.5cqw;border:1px solid #718576;border-radius:1.5cqw;background:#182b23;color:#f4f1e4;text-align:center}
+.session-choice.active{background:#70dcc6;color:#102329;border-color:#70dcc6;font-weight:850}
+.level-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.3cqw;margin:1.5cqw 0}
+.level-card{min-width:0;padding:2cqw 1.2cqw;border:1px solid #60786b;border-radius:1.5cqw;background:#172820;color:#e7eee2;text-align:left}
+.level-card strong{display:block;margin-bottom:.6cqw;color:#ffe27a;font-size:3cqw}
+.level-card small{display:block;font-size:2.15cqw;line-height:1.3;color:#d4dfd2}
+.level-card.active{background:linear-gradient(145deg,#ffd23f,#f3ad2e);border-color:#fff0a2;color:#17324d;box-shadow:0 0 0 2px #ffd23f55}
+.level-card.active strong,.level-card.active small{color:#17324d}
+.level-card:disabled{opacity:.48;filter:saturate(.55);cursor:not-allowed}
+.level-card:disabled strong{color:#c0c8bf}
+#resultMetrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2cqw;margin:2cqw 0}
+.result-stat{padding:2cqw 1cqw;text-align:center;border-radius:1.3cqw;background:#111e19;border:1px solid #526853}
+.result-stat b{display:block;color:#ffe27a;font-size:4.1cqw}
+.result-stat span{font-size:2.3cqw;color:#c8d6c9}
+@media(max-width:420px){.mode-tile{min-height:26cqw;padding:2.5cqw}.mode-tile strong{font-size:3.2cqw}.home-panels{gap:1cqw}.level-card small{font-size:2cqw}}
+/* Full-screen landscape classroom scene */
+html,body{width:100%;height:100%;height:100dvh;overflow:hidden}
+#shell{position:fixed;inset:0;display:block!important;width:100vw;height:100vh;height:100dvh;overflow:hidden}
+#stage{position:relative!important;inset:auto!important;display:block;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;overflow:hidden;container-type:inline-size;background:#1b2a20;box-shadow:none}
+canvas#game{display:block;width:100%;height:100%;object-fit:fill;touch-action:none}
+.rail,.developer.mobile{display:none!important}
+#overlay{z-index:4;background:rgba(8,17,12,.24);backdrop-filter:blur(1.5px);padding:clamp(12px,3vw,34px)}
+#card{container-type:inline-size;width:min(560px,90vw);max-height:86vh;max-height:86dvh;overflow:auto;padding:clamp(18px,2.3vw,30px);background:linear-gradient(155deg,rgba(24,49,36,.97),rgba(14,29,22,.96));border:2px solid #d9aa3e;border-radius:20px;box-shadow:0 8px 0 #6b3a12,0 20px 52px #120b07a8}
+#menuButton{z-index:2;top:16px;left:18px;bottom:auto;width:auto;height:auto;padding:10px 16px;border-radius:10px;font-size:14px}
+#pointsBadge{z-index:2;top:16px;left:auto;right:18px;width:auto;height:auto;padding:8px 14px;border-radius:10px;font-size:14px}
+.gate{background:rgba(11,22,16,.3)}
+.gateCard{container-type:inline-size;width:min(500px,88vw);padding:clamp(20px,3vw,36px);border-width:5px}
+.gateCard p{font-size:clamp(16px,2vw,21px);line-height:1.5}
+#splash{text-align:center}
+#splash h1{font-size:clamp(38px,6vw,72px)}
+#homeView .brand-heading{width:min(76%,360px);margin:0 auto 14px}
+#homeView .eyebrow{text-align:center;font-size:clamp(12px,1.4cqw,16px)}
+#homeView .copy{font-size:clamp(14px,2.4cqw,18px);margin:10px 0}
+#homeView .home-panels{gap:10px;margin:14px 0}
+.mode-grid{gap:12px;margin:16px 0}
+.mode-tile{min-height:112px;padding:14px;gap:5px;border-radius:14px}
+.mode-tile strong{font-size:clamp(16px,3.5cqw,22px)}
+.mode-tile small{font-size:clamp(12px,2.5cqw,16px)}
+.mode-icon{width:36px;height:36px;border-radius:9px;font-size:22px}
+.btn,.choice,select,input[type=text],.mission{font-size:clamp(14px,2.8cqw,18px);padding:12px}
+.primary{font-size:clamp(16px,3.4cqw,21px);padding:14px}
+.caption,.eyebrow,.tag{font-size:clamp(12px,2.5cqw,16px)}
+.quote,.copy{font-size:clamp(14px,2.8cqw,18px)}
+.level-card{padding:10px}
+.level-card strong{font-size:clamp(14px,2.6cqw,18px)}
+.level-card small{font-size:clamp(11px,1.9cqw,14px)}
+#resultMetrics{gap:8px}
+.result-stat{padding:10px 6px}
+.result-stat b{font-size:clamp(18px,3.2cqw,24px)}
+.result-stat span{font-size:clamp(11px,1.8cqw,14px)}
+@media (orientation:portrait) and (max-width: 900px){
+  #stage{width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;transform:none!important}
+  #card{width:min(560px,92vw);max-height:88vh;max-height:88dvh;padding:clamp(16px,4vw,26px)}
+  #menuButton{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));bottom:auto}
+  #pauseButton{top:max(12px,env(safe-area-inset-top));left:88px}
+  #pointsBadge{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
+}
+.pause-layer{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:18px;background:#101913b8;backdrop-filter:blur(3px)}
+.pause-card{width:min(420px,90vw);padding:clamp(22px,3vw,34px);border:2px solid #d9aa3e;border-radius:18px;background:linear-gradient(155deg,#173329f5,#101c1af5);box-shadow:0 14px 42px #0009;text-align:center}
+.pause-card h2{margin:4px 0 10px;font-size:clamp(30px,4vw,42px)}
+.pause-card p:not(.eyebrow){margin:0 0 12px;color:#e7eee2;font-size:clamp(15px,2vw,18px);line-height:1.5}
+#pauseButton{position:absolute;z-index:2;top:16px;left:96px;padding:10px 16px;border:2px solid #17324d;border-radius:10px;background:#fff8e8;color:#17324d;font-size:14px;font-weight:750;box-shadow:0 2px 0 #6b3a12}
+</style>
+</head>
+<body>
+<div id="shell">
+<aside class="rail" aria-label="Campaign progress">
+<h2 class="brand-heading"><img data-game-logo alt="Desk Duel"><span>Desk Duel</span></h2>
+<div class="rule"></div>
+<div class="kicker">Campaign progress</div>
+<p id="railProgress">0 / 6 missions</p><div class="track"><i id="railBar" style="width:0%"></i></div>
+<div id="railList"></div>
+<div class="developer desktop"><span class="portrait" data-developer-photo>BR</span><div>Developed by <strong>Badhan Roy</strong><br><a href="https://www.facebook.com/BadhanAmitRoy.25/" target="_blank" rel="noopener noreferrer">Facebook</a></div></div>
+</aside>
+<main id="stage">
+<canvas id="game" width="1280" height="720" aria-label="Pen fight game board"></canvas>
+<div id="pointsBadge" hidden>Flicks: 15 / 15</div>
+<button id="menuButton" hidden>Menu</button>
+<button id="pauseButton" hidden aria-label="Pause match">Pause</button>
+<div id="pauseOverlay" class="pause-layer" hidden role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+<section class="pause-card">
+<div class="eyebrow">Match paused</div><h2 id="pauseTitle">Take your time</h2>
+<p id="pauseMessage">The game will wait here until you are ready.</p>
+<button class="btn primary" id="resumeButton">Resume match</button>
+<button class="btn" id="pauseMenuButton">Main menu</button>
+</section>
+</div>
+<div id="overlay">
+<section id="card">
+<div id="homeView">
+<div class="eyebrow">PEN FIGHT · 2–4 PLAYERS</div>
+<h1 class="brand-heading"><img data-game-logo alt="Desk Duel"><span>Desk Duel</span></h1>
+<p class="copy">Pick your arena. Call your friends. Own the desk.</p>
+<div class="home-panels">
+<div class="home-panel"><b>Daily challenge</b><span id="dailySummary">Win a bot match today · 0 / 1</span></div>
+<div class="home-panel"><b>Your local record</b><span id="recordSummary">0 wins · 0 losses · 0 streak</span></div>
+</div>
+<div class="mode-grid">
+<button class="mode-tile" id="newGame"><span class="mode-icon">⚔</span><strong>Start a fight</strong><small>Bot, friends, campaign, or training</small></button>
+<button class="mode-tile" id="customButton"><span class="mode-icon">✦</span><strong>Pen workshop</strong><small>Choose from 7 balanced pen skins</small></button>
+</div>
+<button class="btn" id="resumeGame">Resume game</button>
+<p class="copy" id="saveSummary" role="status"></p>
+</div>
+<div id="nameView" hidden>
+<div class="eyebrow">New game</div>
+<form id="nameForm"><h2>Player name</h2>
+<label class="caption" for="playerName">Your name</label>
+<input id="playerName" type="text" maxlength="16" required autocomplete="nickname">
+<button class="btn primary" type="submit">Continue</button>
+<p id="nameError" role="status"></p></form>
+<button class="btn" data-back="home">Back</button>
+</div>
+<div id="modeView" hidden>
+<div class="eyebrow">Choose your match</div><h2>Pick a game mode</h2>
+<div class="mode-grid">
+<button class="mode-tile" id="quickButton"><span class="mode-icon">AI</span><strong>Solo battle</strong><small>Challenge your next unlocked classroom rival</small></button>
+<button class="mode-tile" id="onlineButton"><span class="mode-icon">↗</span><strong>Private room</strong><small>Invite friends with a room link</small></button>
+<button class="mode-tile" id="localButton"><span class="mode-icon">2–4</span><strong>Same device</strong><small>Pass the screen and play together</small></button>
+<button class="mode-tile" id="campaignButton"><span class="mode-icon">★</span><strong>Campaign</strong><small>Six story arenas with rising challenge</small></button>
+</div>
+<button class="btn" data-back="name">Back</button>
+</div>
+<div id="campaignView" hidden>
+<div class="eyebrow">Last Bench League</div><h2>Campaign</h2>
+<span class="tag" id="homeProgress"></span>
+<button class="btn primary" id="continue">Continue campaign</button>
+<button class="btn" id="mapButton">Mission map</button>
+<button class="btn" data-back="mode">Back</button>
+</div>
+<div id="onlineView" hidden>
+<div class="eyebrow">Online multiplayer</div><h2>Room lobby</h2>
+<p class="copy" id="roomStatus" role="status">Create a room or enter a friend's code.</p>
+<label class="caption" for="roomCount">Room capacity</label>
+<select id="roomCount"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option></select>
+<button class="btn primary" id="createRoom">Create room</button>
+<label class="caption" for="roomCode">Room ID</label>
+<input type="text" id="roomCode" maxlength="8" placeholder="8-character code" autocomplete="off">
+<button class="btn" id="joinRoom">Join room</button>
+<label class="caption" for="inviteLink">Invite link</label>
+<input id="inviteLink" type="text" readonly>
+<div class="lobby-actions">
+<button class="btn" id="copyInvite">Copy link</button>
+<button class="btn" id="shareInvite">Share link</button>
+</div>
+<p id="inviteStatus" role="status"></p>
+<ul id="lobbyPlayers" class="lobby-list"></ul>
+<button class="btn primary" id="readyRoom" hidden>Ready</button>
+<button class="btn primary" id="startRoom" hidden disabled>Start match</button>
+<button class="btn" id="leaveRoom" hidden>Leave room</button>
+<button class="btn" data-back="mode">Back</button>
+</div>
+<div id="mapView" hidden>
+<div class="eyebrow">Campaign</div><h2>Mission map</h2>
+<div id="missionList"></div>
+<button class="btn" data-back="campaign">Back</button>
+</div>
+<div id="briefView" hidden>
+<div class="eyebrow" id="briefChapter"></div><h2 id="briefTitle"></h2>
+<p class="copy" id="briefStory"></p>
+<div class="quote" id="briefQuote"></div>
+<span class="caption">Mission objective</span>
+<p class="copy" id="briefObjective"></p>
+<button class="btn primary" id="launchMission">Start mission</button>
+<button class="btn" data-back="map">Back to map</button>
+</div>
+<div id="customView" hidden>
+<div class="eyebrow">Pen workshop</div><h2>Make it yours</h2>
+<div class="row">
+<button class="choice active" data-player="0">Player 1</button>
+<button class="choice" data-player="1">Player 2</button>
+<button class="choice" data-player="2">Player 3</button>
+<button class="choice" data-player="3">Player 4</button>
+</div>
+<canvas id="preview" width="600" height="140" aria-label="Pen name preview"></canvas>
+<label class="caption" for="penName">Name on pen</label>
+<input id="penName" type="text" maxlength="16" autocomplete="off">
+<div class="row">
+<label><span class="caption">Pen color</span><input id="penColor" type="color"></label>
+<label><span class="caption">Pen model</span><select id="penModel"></select></label>
+</div>
+<button class="btn primary" id="saveCustom">Save pens</button>
+<button class="btn" data-back="home">Back</button>
+</div>
+<div id="quickView" hidden>
+<div class="eyebrow">Solo arena</div><h2>Set up your fight</h2>
+<p class="copy">First to 3 points wins. Every round plays until one pen remains. You get 10 flicks.</p>
+<div class="row">
+<button class="choice active" data-mode="cpu">Vs CPU</button>
+<button class="choice" data-mode="local">Local multiplayer</button>
+</div>
+<div class="session-row" id="sessionModes" aria-label="Session type">
+<button class="session-choice active" data-session="match">Standard match</button>
+<button class="session-choice" data-session="practice">Training</button>
+</div>
+<p class="copy" id="trainingHint" hidden>Practice without points or flick limits. Your bot keeps moving so you can learn angles, spin, and edge control.</p>
+<label class="caption" for="playerCount">Number of players</label>
+<select id="playerCount"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option></select>
+<div id="guestField" hidden>
+<label class="caption" for="guestName">Player 2 registration name</label>
+<input type="text" id="guestName" maxlength="16" placeholder="Player 2 name">
+<p class="copy">Local players share the device’s flicker balance.</p>
+</div>
+<span class="caption" id="levelLabel">Choose an unlocked classroom challenge</span>
+<div class="level-grid" id="levels"></div>
+<p class="copy" id="levelProgressCopy" role="status"></p>
+<button class="btn primary" id="launchQuick">Start Fight</button>
+<button class="btn" data-back="mode">Back</button>
+</div>
+<div id="resultView" hidden>
+<div class="eyebrow" id="resultTag"></div><h2 id="resultTitle"></h2>
+<p class="copy" id="resultStory"></p>
+<div class="quote" id="resultScore"></div>
+<div id="resultMetrics" aria-label="Match performance"></div>
+<button class="btn primary" id="resultAction"></button>
+<button class="btn" data-back="home">Main menu</button>
+</div>
+</section>
+</div>
+<div id="gate" class="gate">
+<div id="splash" class="gateCard">
+<div class="eyebrow">Last Bench League</div><h1 class="brand-heading"><img data-game-logo alt="Desk Duel"><span>Desk Duel</span></h1>
+<p>Reenergize your nostalgia with friends</p>
+<button class="btn primary" id="skipSplash">Continue</button>
+</div>
+</div>
+<div id="rewardGate" class="gate" hidden>
+<div class="gateCard">
+<div class="eyebrow">Flicker points</div><h2 id="rewardTitle">Low balance</h2>
+<p id="rewardText"></p>
+<button class="btn primary" id="watchAd">Watch test ad · +5</button>
+<button class="btn" id="skipAd">Continue playing</button>
+<p id="adStatus" role="status"></p>
+</div>
+</div>
+</main>
+<div class="developer mobile"><span class="portrait" data-developer-photo>BR</span><div>Developed by <strong>Badhan Roy</strong> · <a href="https://www.facebook.com/BadhanAmitRoy.25/" target="_blank" rel="noopener noreferrer">Facebook</a></div></div>
+<aside class="rail" aria-label="Mission information">
+<div class="kicker" id="sideChapter">Field notes</div>
+<h2 id="sideTitle">The First Flick</h2>
+<p id="sideStory"></p><div class="rule"></div>
+<div class="kicker">How to play</div>
+<p>Grab your pen, pull back to aim, and release. Knock rival pens off the desk while keeping yours on it. Each round continues until one pen is left. That player scores the point.</p>
+<p>Flick near either end to add spin. Your name travels with the pen.</p>
+</aside>
+</div>
+<script>/*__ASSETS__*/</script>
+<script>/*__CLASSROOM__*/
+/*__BLOCKADES__*/
+/*__PEN_CONFIG__*/
+/*__PROGRESSION__*/
+</script>
+<script>/*__GEOMETRY__*/</script>
+<script>/*__CAMPAIGN__*/</script>
+<script>/*__GAME__*/</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "coordinateSpace": "normalized-table-surface",
+  "levels": [
+    {"id":"english","obstacles":[]},
+    {"id":"geography","obstacles":[]},
+    {"id":"art","obstacles":[]},
+    {"id":"maths","obstacles":[
+      {"id":"center-eraser","type":"eraser","u":0.50,"v":0.41,"width":0.060,"depth":0.115,"height":0.012,"rotation":0,"cornerCut":0.16}
+    ]},
+    {"id":"biology","obstacles":[
+      {"id":"center-eraser","type":"eraser","u":0.50,"v":0.41,"width":0.060,"depth":0.115,"height":0.012,"rotation":0,"cornerCut":0.16},
+      {"id":"far-left-horizontal","type":"barrier","u":0.095,"v":0.060,"width":0.140,"depth":0.035,"height":0.010,"rotation":0},
+      {"id":"far-left-vertical","type":"barrier","u":0.028,"v":0.230,"width":0.030,"depth":0.340,"height":0.010,"rotation":0},
+      {"id":"near-right-horizontal","type":"barrier","u":0.910,"v":0.930,"width":0.170,"depth":0.035,"height":0.010,"rotation":0},
+      {"id":"near-right-vertical","type":"barrier","u":0.980,"v":0.690,"width":0.035,"depth":0.440,"height":0.010,"rotation":0}
+    ]},
+    {"id":"physics","obstacles":[
+      {"id":"center-eraser","type":"eraser","u":0.50,"v":0.41,"width":0.060,"depth":0.115,"height":0.012,"rotation":0,"cornerCut":0.16},
+      {"id":"left-mid-eraser","type":"eraser","u":0.375,"v":0.600,"width":0.060,"depth":0.115,"height":0.012,"rotation":0,"cornerCut":0.16},
+      {"id":"right-upper-eraser","type":"eraser","u":0.625,"v":0.240,"width":0.060,"depth":0.115,"height":0.012,"rotation":0,"cornerCut":0.16},
+      {"id":"far-left-horizontal","type":"barrier","u":0.095,"v":0.060,"width":0.140,"depth":0.035,"height":0.010,"rotation":0},
+      {"id":"far-left-vertical","type":"barrier","u":0.028,"v":0.230,"width":0.030,"depth":0.340,"height":0.010,"rotation":0},
+      {"id":"near-right-horizontal","type":"barrier","u":0.910,"v":0.930,"width":0.170,"depth":0.035,"height":0.010,"rotation":0},
+      {"id":"near-right-vertical","type":"barrier","u":0.980,"v":0.690,"width":0.035,"depth":0.440,"height":0.010,"rotation":0}
+    ]}
+  ]
+}
